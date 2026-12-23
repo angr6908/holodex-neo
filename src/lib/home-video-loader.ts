@@ -1,9 +1,11 @@
 import { api } from "@/lib/api";
 import { HOME_TABS as Tabs } from "@/lib/cookie-codec";
-import { dayjs } from "@/lib/time";
+import { HOME_TAB_PAGE_SIZE } from "@/lib/page-requests";
+
+export { buildHomeTabQuery } from "@/lib/page-requests";
 import { dedupeVideos, extractItems, sortVideosForTab } from "@/lib/video-format";
 
-const MAX = 100;
+const MAX = HOME_TAB_PAGE_SIZE;
 
 type CacheEntry = {
   page1: Promise<any[]>;
@@ -17,33 +19,47 @@ type CacheEntry = {
 
 const dataCache = new Map<string, CacheEntry>();
 
-export const buildHomeTabQuery = ({
-  tab,
-  clipLangs,
-  toDate,
-}: {
-  tab: number;
-  clipLangs: string[];
-  toDate?: string | null;
-}) => ({
-  status: tab === Tabs.ARCHIVE ? "past,missing" : "past",
-  type: tab === Tabs.ARCHIVE ? "stream" : "clip",
-  include: tab === Tabs.ARCHIVE ? "mentions,clips" : "mentions",
-  lang: clipLangs.join(","),
-  sort: "available_at",
-  order: "desc",
-  ...(toDate && { to: dayjs(toDate).add(1, "day").toDate().toISOString() }),
-  max_upcoming_hours: 1,
-});
-
 export const clearHomeMultiOrgVideoCache = () => dataCache.clear();
-export const hasHomeMultiOrgVideoCache = (k: string) => dataCache.has(k);
 export const getHomeMultiOrgVideoCache = (k: string) => dataCache.get(k);
 
 type PageResult = { items: any[]; nextPage?: string };
 type PageFetch = (cursor: string | undefined, limit: number) => Promise<PageResult>;
 
-function createCacheEntry(sources: PageFetch[], archive: boolean): CacheEntry {
+// The orgs' lists as one: without duplicates, in the tab's order.
+export const mergeTabLists = (lists: any[][], archive: boolean) =>
+  sortVideosForTab(dedupeVideos(lists.flat()), archive);
+
+// A page of a merged list, or null if the list doesn't hold all of it yet. Until every org's list
+// has run out the total is a guess, one page past what is loaded.
+export function mergedTabPage(snap: any[], exhausted: boolean, page: number, limit: number) {
+  const offset = (page - 1) * limit;
+  if (!exhausted && offset + limit > snap.length) return null;
+  return {
+    items: snap.slice(offset, offset + limit),
+    offset,
+    total: exhausted ? snap.length : Math.max(snap.length + limit, offset + limit),
+  };
+}
+
+// A response for one org's page: its videos, and where the next page starts if there is one.
+function pageResult(data: any, offset: number, limit: number): PageResult {
+  const items = extractItems(data);
+  const total = Number(data?.total);
+  const hasMore =
+    items.length >= limit && (!Number.isFinite(total) || offset + items.length < total);
+  return { items, nextPage: hasMore ? String(offset + items.length) : undefined };
+}
+
+// Whether a first page of `MAX` was the org's last.
+export const firstPageExhausted = (data: any) => !pageResult(data, 0, MAX).nextPage;
+
+// `initial`: the orgs' first pages, if they're already loaded (the server's, see
+// primeHomeMultiOrgVideoCache); the entry then starts ready.
+function createCacheEntry(
+  sources: PageFetch[],
+  archive: boolean,
+  initial?: PageResult[],
+): CacheEntry {
   const items: any[][] = sources.map(() => []);
   const cursors: (string | undefined)[] = sources.map(() => undefined);
   const exhausted: boolean[] = sources.map(() => false);
@@ -53,30 +69,38 @@ function createCacheEntry(sources: PageFetch[], archive: boolean): CacheEntry {
   let lastLoaded = Date.now();
 
   const merge = () => {
-    current = sortVideosForTab(dedupeVideos(items.flat()), archive);
+    current = mergeTabLists(items, archive);
     lastLoaded = Date.now();
   };
+  const takeFirstPage = (i: number, { items: v, nextPage }: PageResult) => {
+    items[i] = v;
+    cursors[i] = nextPage;
+    if (!nextPage || v.length < MAX) exhausted[i] = true;
+    return v;
+  };
 
-  const page1Promises = sources.map((fetchPage, i) =>
-    fetchPage(undefined, MAX)
-      .then(({ items: v, nextPage }) => {
-        items[i] = v;
-        cursors[i] = nextPage;
-        if (!nextPage || v.length < MAX) exhausted[i] = true;
-        return v;
-      })
-      .catch(() => {
-        exhausted[i] = true;
-        items[i] = [];
-        return items[i];
-      }),
-  );
-
-  const page1 = Promise.all(page1Promises).then(() => {
+  let page1: Promise<any[]>;
+  if (initial) {
+    initial.forEach((result, i) => takeFirstPage(i, result));
     merge();
     ready = true;
-    return current;
-  });
+    page1 = Promise.resolve(current);
+  } else {
+    const page1Promises = sources.map((fetchPage, i) =>
+      fetchPage(undefined, MAX)
+        .then((result) => takeFirstPage(i, result))
+        .catch(() => {
+          exhausted[i] = true;
+          items[i] = [];
+          return items[i];
+        }),
+    );
+    page1 = Promise.all(page1Promises).then(() => {
+      merge();
+      ready = true;
+      return current;
+    });
+  }
 
   const fetchMore = (): Promise<void> => {
     if (inflight) return inflight;
@@ -156,14 +180,25 @@ const fetchVideoPage =
   (query: Record<string, any>): PageFetch =>
   (cursor, limit) => {
     const offset = cursor ? Number(cursor) : 0;
-    return api.videos({ ...query, paginated: false, limit, offset }).then((res: any) => {
-      const items = extractItems(res.data);
-      const total = Number(res.data?.total);
-      const hasMore =
-        items.length >= limit && (!Number.isFinite(total) || offset + items.length < total);
-      return { items, nextPage: hasMore ? String(offset + items.length) : undefined };
-    });
+    return api
+      .videos({ ...query, paginated: false, limit, offset })
+      .then((res: any) => pageResult(res.data, offset, limit));
   };
+
+// The cache for a list the server loaded the first pages of with the page (`bodies`, by org as
+// `targets`), so the list goes on from them rather than loading them again.
+export function primeHomeMultiOrgVideoCache(
+  key: string,
+  query: Record<string, any>,
+  targets: string[],
+  tab: number,
+  bodies: any[],
+) {
+  if (dataCache.has(key)) return;
+  const sources: PageFetch[] = targets.map((org) => fetchVideoPage({ ...query, org }));
+  const initial = bodies.map((body) => pageResult(body, 0, MAX));
+  dataCache.set(key, createCacheEntry(sources, tab === Tabs.ARCHIVE, initial));
+}
 
 export function ensureHomeMultiOrgVideoFetch(
   key: string,

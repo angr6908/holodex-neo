@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { ChannelChip } from "@/components/channel/ChannelChip";
-import { VideoCardMenu } from "@/components/common/VideoCardMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -14,9 +13,18 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { LiveViewers } from "@/components/watch/LiveViewers";
 import * as icons from "@/lib/icons";
 import { ArrowLeft } from "@/lib/icons";
+import {
+  loadUploadScript,
+  loadVideoCardMenu,
+  preload,
+  useLoadedModule,
+  useWarmWhenSettled,
+} from "@/lib/lazy";
 import { useAppState } from "@/lib/store";
-import { formatDistance, formatDuration, titleTimeString } from "@/lib/time";
+import { type Clock, useClock } from "@/lib/clock";
+import { dayjs, formatDistance, formatDuration, titleTimeString } from "@/lib/time";
 import { twitchLoginOf } from "@/lib/twitch-viewers";
+import { useTick } from "@/lib/ticker";
 import { elapsedLiveDuration } from "@/lib/video-format";
 
 // YouTube ids are 11 URL-safe chars; those get the direct-from-YouTube live count. Twitch
@@ -38,42 +46,56 @@ function topicSearchUrl(video: Record<string, any>) {
   return `/search?${new URLSearchParams({ q })}`;
 }
 
-// Countdown for upcoming streams, elapsed time while live, duration for archives.
+// Countdown for upcoming streams, elapsed time while live (turning each second with the cards'
+// live durations), duration for archives, as of the page's clock.
 function watchTimeLabel(
   video: Record<string, any>,
-  elapsedTime: string,
   locale: string,
   t: ReturnType<typeof useTranslations>,
-) {
-  if (video.status === "upcoming") return formatDistance(video.start_scheduled, locale, t);
+  clock: Clock,
+): ReactNode {
+  if (video.status === "upcoming")
+    return formatDistance(
+      video.start_scheduled,
+      locale,
+      t,
+      true,
+      dayjs(clock.now()),
+      clock.timeZone,
+    );
   if (video.status === "live")
-    return elapsedTime || (video.start_actual ? elapsedLiveDuration(video.start_actual) : "");
+    return video.start_actual ? <LiveElapsed start={video.start_actual} clock={clock} /> : null;
   if (video.status === "past" && video.duration) return formatDuration(video.duration * 1000);
   return null;
+}
+
+function LiveElapsed({ start, clock }: { start: string; clock: Clock }) {
+  return <>{elapsedLiveDuration(start, useTick(1000) ?? clock.now())}</>;
 }
 
 function WatchStreamMeta({ video }: { video: Record<string, any> }) {
   const t = useTranslations();
   const locale = useLocale();
-  const [elapsedTime, setElapsedTime] = useState("");
   const isYoutube = isYoutubeVideo(video);
   const twitchLogin = isYoutube ? "" : twitchLoginOf(video);
   const isLive = video.status === "live";
-  const timeLabel = watchTimeLabel(video, elapsedTime, locale, t);
-  const absoluteTimeString = titleTimeString(video.available_at, locale);
+  const clock = useClock();
+  const timeLabel = watchTimeLabel(video, locale, t, clock);
+  const absoluteTimeString = titleTimeString(
+    video.available_at,
+    locale,
+    clock.timeZone,
+    clock.now(),
+  );
   const mentions: any[] = video.mentions || [];
-
-  useEffect(() => {
-    if (video.status !== "live") return;
-    const timer = setInterval(() => setElapsedTime(elapsedLiveDuration(video.start_actual)), 1000);
-    return () => clearInterval(timer);
-  }, [video.status, video.start_actual]);
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm text-muted-foreground">
-      {isLive && isYoutube ? <LiveViewers key={video.id} platform="youtube" id={video.id} /> : null}
+      {isLive && isYoutube ? (
+        <LiveViewers key={video.id} platform="youtube" id={video.id} initial={video._ccv} />
+      ) : null}
       {isLive && !isYoutube && twitchLogin ? (
-        <LiveViewers key={twitchLogin} platform="twitch" id={twitchLogin} />
+        <LiveViewers key={twitchLogin} platform="twitch" id={twitchLogin} initial={video._ccv} />
       ) : null}
       {video.topic_id ? (
         <Badge
@@ -95,7 +117,7 @@ function WatchStreamMeta({ video }: { video: Record<string, any> }) {
             render={<Badge variant="secondary" className="shrink-0 gap-1.5 cursor-default" />}
           >
             <icons.Clock className="size-3.5" />
-            <span className="font-ibm-digits">{timeLabel}</span>
+            <span className="font-ibm">{timeLabel}</span>
           </TooltipTrigger>
           <TooltipContent className="whitespace-pre-line text-center">
             {absoluteTimeString}
@@ -124,7 +146,18 @@ function WatchToolbarActions({
 }) {
   const app = useAppState();
   const t = useTranslations();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuWanted, setMenuWanted] = useState(false);
+  // The menu is the cards' (loaded on its own, warmed once the page settles), and opens once its
+  // code is there rather than empty. A past video's menu offers the script upload, whose dialog
+  // loads as the menu opens.
+  useWarmWhenSettled(loadVideoCardMenu);
+  const menu = useLoadedModule(loadVideoCardMenu, menuWanted);
+  const menuOpen = menuWanted && !!menu;
+  const setMenuOpen = setMenuWanted;
+  const isPast = video.status === "past";
+  useEffect(() => {
+    if (menuOpen && isPast) preload(loadUploadScript);
+  }, [menuOpen, isPast]);
   const hasSaved = app.playlist.some((item) => item.id === video.id);
   const saveLabel = hasSaved
     ? t("views.watch.removeFromPlaylist")
@@ -189,7 +222,7 @@ function WatchToolbarActions({
           <TooltipContent>{t("component.common.moreActions")}</TooltipContent>
         </Tooltip>
         <PopoverContent align="end" sideOffset={8} className="w-56">
-          <VideoCardMenu video={video} close={() => setMenuOpen(false)} />
+          {menu ? <menu.VideoCardMenu video={video} close={() => setMenuOpen(false)} /> : null}
         </PopoverContent>
       </Popover>
     </div>

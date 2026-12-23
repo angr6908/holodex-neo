@@ -3,8 +3,8 @@
 import { jwtDecode } from "jwt-decode";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { toast } from "@/lib/toast";
 import { ChannelAutocomplete } from "@/components/channel/ChannelAutocomplete";
 import { VideoSelector } from "@/components/multiview/VideoSelector";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,14 +32,6 @@ const TIMEZONES = [
   { text: "PST", value: "America/Los_Angeles" },
   { text: "GMT", value: "Etc/GMT" },
 ];
-
-export default function AddPlaceholderPage() {
-  return (
-    <Suspense fallback={null}>
-      <AddPlaceholder />
-    </Suspense>
-  );
-}
 
 type Option = { text: string; value: string };
 type Translate = ReturnType<typeof useTranslations>;
@@ -502,7 +494,7 @@ function ScheduleFields({
   );
 }
 
-function AddPlaceholder() {
+export default function AddPlaceholder() {
   const app = useAppState();
   const t = useTranslations();
   const search = useSearchParams();

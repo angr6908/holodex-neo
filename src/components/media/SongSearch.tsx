@@ -176,7 +176,7 @@ export function SongSearch({ value, autofocus = false, onInput }: SongSearchProp
         />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} className="w-[var(--anchor-width)] p-0">
-        <Command shouldFilter={false}>
+        <Command>
           <CommandList>
             {results.map((item) => (
               <CommandItem

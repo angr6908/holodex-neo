@@ -4,7 +4,6 @@
       "title": "无法加载内容",
       "textBeforeTwitter": "加载时出错，请通过Twitter获取最新情况",
       "textAfterTwitter": "或通过",
-      "aboutPage": "关于我们",
       "afterAboutPageHyperlink": "报告错误。",
       "refresh": "刷新",
       "hardRefreshTip": "提示：强制刷新 / 清除缓存："
@@ -41,17 +40,13 @@
       "settings": "设置",
       "login": "登录",
       "logout": "注销",
-      "MugenClips": "MugenClips<sup>测试版</sup>",
-      "accountSettings": "账号设置",
       "music": "歌曲",
       "multiview": "多视图",
-      "points": "点",
       "playlist": "播放队列"
     },
     "videoCard": {
       "clips": "{n}部剪辑",
       "watching": "{arg0}人正在观看",
-      "liveNow": "直播中",
       "openInNewTab": "在新标签页中打开",
       "edit": "编辑",
       "copiedToClipboard": "链接已复制到剪贴板",
@@ -82,9 +77,6 @@
       "showMore": "展开"
     },
     "watch": {
-      "streamingFor": "已直播{arg0}",
-      "nextUpInMugen": "下一个",
-      "loadingVideo": "正在加载视频",
       "Comments": {
         "title": "留言",
         "all": "全部"
@@ -157,34 +149,7 @@
       "older": "较旧"
     },
     "music": {
-      "clearPlaylist": "清空",
-      "trendingForOrg": "{arg0} 的趋势"
-    },
-    "channelMusic": {
-      "recentSongsHeader": "近期歌曲",
-      "weeklyTopPlaysHeader": "本周热门播放",
-      "trending": "热门"
-    },
-    "songList": {
-      "songTitle": "标题",
-      "songCoveredBy": "翻唱自",
-      "songDuration": "长度",
-      "sangOnTime": "演唱"
-    },
-    "orgMusic": {
-      "monthlyTopForOrg": "{arg0}本月最多播放",
-      "weeklyTopForOrg": "{arg0}本周最多播放"
-    },
-    "installPrompt": {
-      "title": "安装Holodex",
-      "callToAction": "将Holodex添加到主屏幕后，观看效果更佳",
-      "notNowBtn": "暂时不要",
-      "installBtn": "安装",
-      "iOS": {
-        "popup": "在iOS设备上安装Holodex",
-        "afterExportIcon": "然后点击“添加到主屏幕”",
-        "beforeExportIcon": "点击"
-      }
+      "clearPlaylist": "清空"
     },
     "media": {
       "remove": "移除",
@@ -192,7 +157,6 @@
       "clickSearchableTimestamp": "选择时间戳或搜索词"
     },
     "comment": {
-      "close": "关闭",
       "readMore": "查看更多"
     },
     "reportDialog": {
@@ -202,7 +166,6 @@
       "success": "举报已提交，谢谢！",
       "consider": "考虑使用过滤器并且丢弃此报告",
       "reasons": {
-        "0": "视频的标签不正确",
         "1": "视频品质过低/含有误导性内容",
         "2": "违反所属团体的二次创作管理条例或不当内容",
         "3": "其他",
@@ -223,15 +186,8 @@
       "specificChannelWarningTitle": "注意：请不要仅因为不喜欢或不同意某个频道而举报。",
       "topicUnsetPlaceholder": "建议新主题（留空则取消设置）"
     },
-    "thirdpartycookie": {
-      "explanation": "由于各家浏览器采用不同的运作方式，个别对<b>第三方Cookie</b>有严格限制的浏览器，或者是那些阻止<kbd>YouTube.com</kbd>Cookie的浏览器，都有可能会导致无法登录/无法使用Youtube聊天功能。<br /><br />你可以尝试将<kbd>YouTube.com</kbd>加入第三方Cookie拦截器的白名单，亦或者是降低<kbd>Holodex.net</kbd>的Cookie安全/隐私限制来解决这个问题。<br /><br />以下是一部分网站的教程。",
-      "dialogTitle": "在Holodex上启用YouTube聊天功能",
-      "alertText": "你的浏览器隐私设置导致无法启用YouTube聊天功能。点击这里了解更多",
-      "neverShowAgain": "不再显示警告"
-    },
     "playlist": {
       "menu": {
-        "export-playlist": "导出播放列表",
         "new-playlist": "新建播放列表",
         "rename-playlist": "重命名播放列表",
         "reset-unsaved": "撤销未保存的修改",
@@ -243,16 +199,6 @@
       "video-count": "{count} 个视频",
       "next-video": "下一个视频",
       "error-loading": "加载播放列表出错，它是否存在？"
-    },
-    "placeholderVideo": {
-      "discordCredit": "{arg0} 提供的活动数据来自：{arg1}",
-      "datasourceCredit": "从 {arg0} 数据源获取的活动数据。",
-      "botCredit": "活动数据通过 {arg0} 数据源提供，由 {arg1} 创建。",
-      "streamPageBtn": "直播页面",
-      "eventPageBtn": "活动页面",
-      "scheduledEvent": "已预订",
-      "editorCredit": "本活动由 Holodex编辑者 {arg0} 创建。",
-      "creditTitleText": "鸣谢："
     },
     "calendar": {
       "liveCalendar": "直播日历（iCal）",
@@ -381,10 +327,8 @@
     },
     "home": {
       "liveOrUpcomingHeading": "直播中 / 即将开始",
-      "recentVideosHeading": "最新视频",
       "noStreams": "目前没有直播或直播预约",
       "recentVideoToggles": {
-        "all": "全部",
         "official": "存档",
         "subber": "剪辑"
       },
@@ -394,14 +338,12 @@
         "sortBy": "排序方式",
         "viewers": "观看人数",
         "latest": "最新",
-        "uploadedBefore": "上传早于",
         "pickDate": "选择日期",
         "clipLanguages": "剪辑语言",
         "displayMode": "显示模式",
         "list": "列表",
         "denseList": "紧凑列表"
-      },
-      "apiError": "无法加载视频。"
+      }
     },
     "library": {
       "savedVideosTitle": "保存的视频",
@@ -442,56 +384,27 @@
         "official": "直播",
         "clip": "剪辑"
       },
-      "unsupportedQuery": "目前无法通过 <kbd>视频内容</kbd> 与 <kbd>所属团体</kbd> 搜索<b>剪辑</b>视频。",
       "sortByLabel": "排序方式",
       "typeDropdownLabel": "内容类型",
       "searching": "正在搜索...",
-      "useSearchBar": "使用搜索栏查找直播、剪辑或频道。",
-      "sortBy": "排序方式"
+      "useSearchBar": "使用搜索栏查找直播、剪辑或频道。"
     },
     "settings": {
-      "title": "设置",
       "darkModeLabel": "深色模式",
-      "darkModeMsg": "设定本站要以浅色模式还是深色模式呈现",
       "redirectModeLabel": "在Youtube上打开",
       "openOnHolodexLabel": "在Holodex上打开",
-      "redirectModeMsg": "点击视频缩略图时在YouTube上打开，点击视频标题时在Holodex上打开。",
       "useEnglishNameLabel": "使用英文名称",
-      "useEnglishNameMsg": "以英文显示VTuber的频道名称",
-      "hideVideoThumbnailsLabel": "隐藏视频缩略图",
-      "hideVideoThumbnailsMsg": "隐藏视频缩略图可以加快读取速度并减少移动端的网页卷轴需求",
-      "pushNotificationLabel": "推送通知（即将到来）",
-      "pushNotificationMsg": "启收藏夹频道的推送通知",
-      "autoplayVideoLabel": "自动播放视频",
-      "autoplayVideoMsg": "启用视频自动播放",
       "scrollModeLabel": "滚动模式",
-      "scrollModeMsg": "选择列表要使用分页/无限卷轴模式",
-      "resetAllSettings": "重置所有设置/资料",
-      "resetAllSettingsWarning": "所有数据将会丢失，是否继续？",
-      "clipLanguageSelection": "显示以下语言的剪辑视频：",
       "tlLanguageSelection": "在聊天窗口中显示以下语言的实时翻译",
       "defaultPage": "默认页面",
-      "defaultPageMsg": "进入 holodex.net 或是点击左上角网站logo时默认开启此页面。",
-      "videoFeedSettings": "视频相关设置",
-      "siteNavigationSettings": "全局设定",
       "languageSettings": "语言设置",
       "gridSizeLabel": "缩略图/网格大小",
-      "gridSizeMsg": "设定首页和我的收藏页面的视频缩略图大小",
       "gridSize": {
         "0": "大",
         "1": "中",
         "2": "小"
       },
-      "hideCollabStreamsLabel": "隐藏联动直播",
-      "hideCollabStreamsMsg": "隐藏与目前团体成员相关的联动直播",
-      "hidePlaceholderStreams": "隐藏直播活动资讯",
-      "hidePlaceholderStreamsMsg": "隐藏尚未有可播放直播页面的预定活动资讯",
-      "hideMissingStreams": "隐藏缺失的直播",
-      "hideMissingStreamsMsg": "隐藏无法观看或缺少必要 Holodex 数据的视频",
-      "ignoredTopicsLabel": "忽略以下标签",
-      "ignoredTopicsMsg": "在主页和收藏夹页面中隐藏以下标签的视频",
       "theme": "主题",
-      "moreSettings": "更多设置",
       "systemOptions": "系统选项",
       "followSystemThemeLabel": "跟随系统外观",
       "languageOverrideActive": "当前强制使用 {language}，点击可清除。",
@@ -499,7 +412,6 @@
         "blockedTopics": "已隐藏的标签",
         "blockedTopicsDescription": "在主页和收藏夹页面中隐藏以下标签的视频",
         "searchTopics": "搜索标签",
-        "clearBlockedTopics": "清除已隐藏的标签",
         "hideStreams": "隐藏直播",
         "collab": "联动",
         "placeholder": "活动资讯",
@@ -508,19 +420,11 @@
       "defaultTheme": "默认"
     },
     "app": {
-      "update_available": "有可用更新",
-      "update_btn": "更新",
       "close_btn": "关闭",
-      "check_about_page": "前往关于页面查看最新的更新日志",
-      "nowSupportsMultiOrg": "提示：您可以在此更改V团体 ！",
       "loginCallToAction": "登入以读取你自己的收藏夹！"
-    },
-    "about": {
-      "add_my_channel": "将我的频道加入Holodex"
     },
     "watch": {
       "theaterMode": "剧院模式（Alt + T）",
-      "mentionIconLabel": "提及",
       "chat": {
         "loading": "加载聊天中……",
         "hideTLBtn": "隐藏翻译",
@@ -528,7 +432,6 @@
         "TLSettingsTitle": "翻译设置",
         "showSubtitle": "显示字幕",
         "expandTL": "展开翻译聊天室",
-        "tlStart": "消息起始处",
         "StickBottomSettingLabel": "翻译留言置底",
         "StickBottomSettingsDesc": "将翻译窗口置于YouTube聊天栏下方",
         "showVerifiedMessages": "显示已验证消息",
@@ -537,15 +440,9 @@
         "showLocalTime": "显示本地时间",
         "tlFontSize": "字体大小",
         "tlWindowSize": "翻译窗口大小(%)，设置为0%时为自动",
-        "retryBtn": "重试",
         "status": {
-          "reconnecting": "正在重新连接……",
-          "reconnectFailed": "无法重新连接",
-          "notLive": "直播尚未开始，请于直播开始15分钟后再行尝试连接",
-          "connectedToChat": "已连接",
-          "disconnectedToChat": "已断开连接"
+          "notLive": "直播尚未开始，请于直播开始15分钟后再行尝试连接"
         },
-        "archiveNeedExtension": "如果没有启用{arg0}或其他第三方扩展程序，视频存档中的聊天记录就无法加载。",
         "hideSpoiler": "隐藏剧透",
         "archiveNeedExtensionAfter": "以查看归档 TL 聊天。",
         "archiveNeedExtensionBefore": "安装浏览器扩展",
@@ -568,7 +465,6 @@
         "headerEnd": "结束",
         "headerText": "文本",
         "cancelBtn": "取消",
-        "okBtn": "确定",
         "notifTextErr": "文件无法解析(文件损坏？)",
         "notifTextParsing": "文件分析中...",
         "notifTextErrExt": "无法识别文件扩展名。",
@@ -578,9 +474,7 @@
     },
     "favorites": {
       "promptForAction": "为您最喜欢的VTuber创建列表，并在此页面查看他们最新的剪辑和直播视频。",
-      "manageFavorites": "管理收藏夹",
-      "close": "关闭",
-      "showall": "显示全部"
+      "manageFavorites": "管理收藏夹"
     },
     "editor": {
       "needlogin": "需要登录Holodex后才能编辑视频和歌曲的相关资料。",
@@ -607,34 +501,22 @@
       "apikeyMsg": "您可以通过API密钥的方式来存取Holodex API。一个账号最多只能获取一个密钥。获取新API密钥后，旧密钥将会于0~24小时内过期。",
       "apikeyNew": "获取新的API密钥",
       "ownedYtChannel": "拥有的YouTube频道",
-      "futureYtcOwnerMessage": "我们未来预计将会提供频道拥有者在Holodex上编辑视频资料的功能。",
       "linkAcc": "关联其他账号",
       "apikeyResetConfirm1": "确定要重置API密钥吗？",
       "apikeyResetConfirm2": "旧的API密钥将在0-24小时后过期，确定要重置吗？",
       "apikeyResetNvm": "什么事都没有发生。",
       "with": {
         "0": "使用 Google 帐号登录",
-        "1": "使用 Discord 账号登录",
-        "2": "使用 Twitter 账号登录"
+        "1": "使用 Discord 账号登录"
       },
       "twitterMsg": {
-        "0": "由于Twitter API政策的改变，2月9日之后可能无法再通过Twitter登录",
-        "1": "你目前仅绑定了Twitter用于登录，我们强烈建议尽快绑定其他的登录方式，以避免在不同的设备上或在浏览器清除资料后无法登录",
-        "2": "如果你无法通过Twitter账户登录Holodex（并且没有绑定其他登录方式），请通过Twitter私信或Discord上联系我们寻求帮助"
-      },
-      "username": "用户名",
-      "usernameBtn": {
-        "0": "更改",
-        "1": "确定",
-        "2": "保存"
+        "0": "由于Twitter API政策的改变，2月9日之后可能无法再通过Twitter登录"
       },
       "loggingIn": "正在登录..."
     },
     "multiview": {
       "confirmOverwrite": "覆盖当前的布局？",
       "confirmOverwriteYes": "确认",
-      "permalink": "永久链接",
-      "presets": "版面配置",
       "addframe": "添加单元格",
       "muteAll": "全部静音",
       "unmuteAll": "取消全部静音",
@@ -645,13 +527,8 @@
       "muteOthersDetail": "仅开启指定一个视频的声音输出",
       "archiveSync": "存档同步",
       "preset": {
-        "shareOnDiscord": "有一个很棒的布局要分享？将该布局的永久链接分享至我们的 <a href=\"https://discord.gg/jctkgHBt4b\">Discord服务器</a> 吧！",
-        "custom": "我的布局",
-        "toggleAutoLayout": "是否纳入自动调整模式",
         "remove": "删除此布局",
-        "desktop": "Pc布局",
         "mobile": "手机布局",
-        "autoLayout": "自动排版模式",
         "noPresets": "没有可用的布局"
       },
       "presetEditor": {
@@ -673,9 +550,7 @@
       "fullScreen": "全屏显示",
       "mediaControls": "媒体控制面板",
       "mediaControlsEmpty": "加入任意视频后即会显示控制按钮",
-      "editAutoLayout": "自动排版设定",
       "changeLayout": "调整布局",
-      "done": "完成",
       "reorderLayout": "布局调整面板",
       "reorderLayoutDetail": "将图标拖放到所需位置",
       "sync": {
@@ -691,14 +566,8 @@
       "openNavigation": "打开导航",
       "shareLayout": "分享布局"
     },
-    "mugen": {
-      "welcome": "欢迎来到MugenClips！在这里大家都能观看随机播放出来的同一段Hololive英文剪辑，还可以和来自世界各地的Hololive粉丝一起聊天。如果你改变了进度条，刷新页面即可恢复与别人一样的进度。"
-    },
     "playlist": {
       "playlist-is-modified": "未保存",
-      "item-last-updated": "最后更新：",
-      "login-prompt": "登录以保存更多的播放列表",
-      "new-playlist-btn-label": "创建新的播放列表",
       "page-heading": "你的播放列表：",
       "page-instruction": "点击任一播放列表将其启用",
       "change-loss-warning": "未保存的更改将会丢失，确定要继续吗？"
@@ -734,7 +603,6 @@
     },
     "tlClient": {
       "menu": {
-        "title": "菜单",
         "setting": "翻译聊天室设置",
         "loadVideo": "显示视频",
         "unloadVideo": "隐藏视频",
@@ -745,8 +613,6 @@
         "enterBtn": "输入",
         "prefix": "前缀",
         "suffix": "后缀",
-        "fontColour": "字体颜色",
-        "outlineColour": "轮廓颜色",
         "localPrefix": "聊天中的语言标签",
         "addProfile": "添加配置文件",
         "removeProfile": "删除配置文件",
@@ -773,7 +639,6 @@
         "inputLabel": "直播链接"
       },
       "unloadChatTitle": "是否要移除全部已开启的聊天室？",
-      "pangram": "悟已往之不谏，知来者之可追",
       "cancelBtn": "取消",
       "okBtn": "确定",
       "shortcuts": {
@@ -792,7 +657,6 @@
         "clearAll": "删除脚本",
         "exportFile": "导出文件",
         "importFile": "导入文件",
-        "editorMode": "编辑模式",
         "changeCustomLink": "更改自定义链接",
         "timeShift": "时间偏移"
       },
@@ -802,22 +666,11 @@
         "headerProfile": "配置文件",
         "headerText": "文本",
         "setAsStart": "设为起点",
-        "shiftCurrentTime": "移至当前日期",
         "deleteEntry": "删除条目"
-      },
-      "loadVideoPanel": {
-        "title": "加载视频",
-        "inputLabel": "直播链接"
       },
       "setStartTitle": "将所选条目设置为初始，之前的所有条目都将被删除。",
       "importFile": {
         "overwriteBtn": "覆盖"
-      },
-      "editorModePanel": {
-        "activateMode": "开启编辑模式",
-        "deactivateMode": "关闭编辑模式",
-        "roleWarning": "你没有足够的权限",
-        "filterTranslator": "翻译筛选"
       },
       "timeShift": {
         "offset": "偏移",
@@ -900,47 +753,29 @@
         "help": "教程"
       },
       "itunesLookupPlaceholder": "（可选）在 iTunes 上查找",
-      "moveRight2s": "快进2秒",
-      "testEnd": "于结尾前三秒播放试听",
       "setToCurrentTime": "设置为当前时间({arg0})",
-      "moveLeft2s": "快退2秒",
       "trackNameInput": "歌曲名称",
       "originalArtistInput": "原唱",
-      "testStart": "测试起始点",
-      "startInput": "起始时间",
-      "endInput": "总播放秒数：(结束于 @ {arg0})",
       "inheritItunesMusic": "使用 iTunes 上的资料设定音乐长度：{arg0}",
       "listenOnAppleMusic": "在 Apple Music 上收听",
       "pickItunesResult": "选择一个 iTunes 结果",
       "playFromHere": "从这里播放",
       "timestampEditorHint": "使用相对时间戳让音乐与视频对齐。",
       "exportSummary": "{entries} 条记录，{profiles} 个配置"
-    },
-    "exitMode": "退出编辑模式",
-    "enterMode": "编辑视频"
+    }
   },
   "about": {
-    "quicklinks": "相关链接",
-    "discordBtn": "Holodex Discord",
     "faq": {
-      "title": "常见问题解答",
       "ytchatHeader": "YouTube聊天窗口提示我尚未登陆",
       "ytchatContent": "请关闭浏览器中有关屏蔽第三方Cookies的功能，或将本网站以及youtube.com加入允许使用第三方Cookie的白名单中。\n快进 10 秒",
       "ytchatFirefox": "Firefox关闭阻止的相关教程，其他浏览器也大同小异。",
       "autoplayHeader": "视频无法自动播放！",
       "autoplayContent": "请在Google搜索如何在浏览器中启用自动播放功能。",
-      "musicPlayer": "音乐播放器在手机上不能正常运作！",
-      "musicPlayerContent": "对于大多数iOS设备，Holodex无法在关闭屏幕或Safari的情况下播放音乐，这个问题也有可能发生在个别安卓机上（取决于设备）。如果你有什么更好的想法来解决这个问题，请在Discord上联系我们。",
       "videoLinkage": "我该如何确保视频关联到相应的Vtuber？",
       "videoLinkageContent": "Holodex上的视频信息都由系统读取自视频说明。如果你正在制作剪辑，请务必记得在视频说明内附上直播的官方链接。如果剪辑是粉丝制作的二创内容（例如B站），请确保视频说明里附带相关Vtuber的官方YouTube频道。如果视频说明里没有附带任何Vtuber的频道，那么这个剪辑将不会出现在Holodex上，因为所有剪辑都必须关联到Holodex上已知的Vtuber。",
       "quitHolodex": "我是翻译/剪辑者且我想要将自己的频道从Holodex资料库中移除\r\n",
       "quitHolodexContent": "祝您一路顺风 :( 如果有任何需要协助的，请让我们知道。如果您依然想移除自己频道的相关资料，请至 Holodex 的 Discord服务器 发送消息给我们。",
       "favorite": {
-        "title": "什么是收藏夹？",
-        "Contents": {
-          "0": "“我的收藏”是个对于您所关注的Vtuber的最新动态整理功能，只要通过点击",
-          "1": "的爱心图标，即可将特定Vtuber加入我的收藏！目前此功能尚不支持收藏剪辑频道，但您仍能通过订阅或是其他方法支持他们！"
-        },
         "disappear": {
           "title": "我的收藏夹消失了/我无法添加进收藏夹"
         },
@@ -960,12 +795,6 @@
             "0": "iOS Safari：于浏览器打开本站后，点击Safari底部带有向上箭头的图标",
             "1": "然后选择“添加到主屏幕”。"
           }
-        }
-      },
-      "MugenClips": {
-        "title": "什么是MugenClips？",
-        "contents": {
-          "0": "MugenClips（InfiniteClips）是一个让各位用户在本站上一起随机观看由各烤肉MAN制作的翻译剪辑视频，同时可以一起聊天的功能（※仅支持英文视频）"
         }
       },
       "subber": {
@@ -993,35 +822,16 @@
     "gdpr": "GDPR与我的数据",
     "gdprContent": "Google分析的cookie将用于跟踪页面浏览量，供我们分析之用。在您登录之后，我们会将您的社交媒体账户用户名和ID与您的收藏夹绑定。这些数据可能包括您的电子邮件（Google账号）、Discord ID或Twitter。",
     "gdprDeletion": "如需删除您的用户数据，请在Discord上与我们联系!",
-    "feedback": "意见反馈/Bug提交",
-    "feedbackHtml": "您可以在<a href=\"https://github.com/RiceCakess/Holodex/issues\">Github Issue Tracker</a>中创建一个Issue，或者在Discord上联系Holodex团队 <br /> <br /> Reddit: <a href=\"https://www.reddit.com/user/Rice_Cakess/\"> u/Rice_cakess </a>",
-    "credits": {
-      "title": "鸣谢",
-      "contents": {
-        "0": "我衷心的感谢",
-        "1": "团队所开发的",
-        "2": "同时也感谢所有来自五湖四海的字幕组！",
-        "3": "这是一个由粉丝制作的网站，出现于本站上的内容由Cover股份公司及其合作伙伴拥有。本站遵循Cover股份公司的指引以及其",
-        "4": "二次创作管理条例"
-      }
-    },
-    "changelog": {
-      "title": "更新日志"
-    },
-    "news": {
-      "title": "最新消息"
-    },
     "bookmarklet": {
       "title": "书签跳转功能",
-      "description": "将以下书签脚本拖拉至您的浏览器书签栏，能更轻松的从 YouTube 页面快速跳转至 Holodex 页面",
-      "openYoutube": "在 Holodex 中打开 YouTube"
+      "openYoutube": "在 Holodex 中打开 YouTube",
+      "drag": "将此按钮拖到书签栏。",
+      "use": "在 YouTube 视频页面点击该书签，即可在 Holodex 中打开该视频。",
+      "showBar": "看不到书签栏？按 <keys></keys>。"
     },
     "links": {
-      "browserAddon": "浏览器附加组件",
-      "community": "社区",
       "docs": "文档",
-      "extension": "扩展",
-      "repository": "代码仓库"
+      "extension": "扩展"
     },
     "privacy": {
       "content": {
@@ -1064,11 +874,7 @@
       "vtubers": "VTubers",
       "yesterday": "昨天"
     },
-    "youtubeTerms": {
-      "before": "使用嵌入式 YouTube 功能须遵守",
-      "link": "YouTube 服务条款",
-      "after": "."
-    }
+    "updated": "{time}更新"
   },
   "channelRequest": {
     "RequestType": "请求类型：",

@@ -1,4 +1,5 @@
 import { TWITCH_VIDEO_URL_REGEX } from "@/lib/consts";
+import { processCache } from "@/lib/server/process-cache";
 
 // Server-side concurrent-viewer counts, read straight from YouTube and Twitch (never from
 // Holodex) and injected into the live list by the API proxy so the client receives videos
@@ -36,10 +37,26 @@ function extractYoutube(data: any): YoutubeViewerResult {
   return { live_viewers: Number.isFinite(count) ? count : null, isLive: !!r.isLive, found: true };
 }
 
-const ytCache = new Map<string, { at: number; data: YoutubeViewerResult }>();
-const ytInflight = new Map<string, Promise<YoutubeViewerResult>>();
+const ytCache = processCache<string, { at: number; data: YoutubeViewerResult }>("viewers.yt");
+const ytInflight = processCache<string, Promise<YoutubeViewerResult>>("viewers.ytInflight");
+
+// A lookup that failed isn't tried again for YT_RETRY_MS (its last count, if any, stands), and a
+// refusal (403 or 429: YouTube limiting this server, each after hanging up to 10s) stops every
+// lookup for YT_PAUSE_MS. Retried with each list's every load, they kept it refusing, and a page
+// whose list lacked a count waited the whole budget for one that didn't come.
+const YT_RETRY_MS = 60_000;
+const YT_PAUSE_MS = 5 * 60_000;
+const ytRetryAt = processCache<string, number>("viewers.ytRetryAt");
+const ytPausedUntil = processCache<"until", number>("viewers.ytPausedUntil");
+const ytBackedOff = (id: string, now: number) =>
+  (ytPausedUntil.get("until") ?? 0) > now || (ytRetryAt.get(id) ?? 0) > now;
+// A result past its age that still stands while backing off: a count, never an old "ended" (which
+// would drop a stream that has since gone live).
+const ytStands = (id: string, hit: { data: YoutubeViewerResult } | undefined, now: number) =>
+  !!hit?.data.isLive && ytBackedOff(id, now);
 
 async function fetchYoutube(videoId: string): Promise<YoutubeViewerResult> {
+  if (ytBackedOff(videoId, Date.now())) throw new Error("youtube: backing off");
   const upstream = await fetch(
     `https://www.youtube.com/youtubei/v1/updated_metadata?key=${INNERTUBE_KEY}&prettyPrint=false`,
     {
@@ -51,23 +68,36 @@ async function fetchYoutube(videoId: string): Promise<YoutubeViewerResult> {
       },
       body: JSON.stringify({ context: { client: YT_CLIENT }, videoId }),
       cache: "no-store",
+      signal: AbortSignal.timeout(8000),
     },
   );
+  if (upstream.status === 403 || upstream.status === 429)
+    ytPausedUntil.set("until", Date.now() + YT_PAUSE_MS);
   if (!upstream.ok) throw new Error(`youtube ${upstream.status}`);
   return extractYoutube(await upstream.json());
 }
 
-export function getYoutubeViewers(videoId: string): Promise<YoutubeViewerResult> {
+// `maxAgeMs`: how old a count looked up before may be, to use it rather than look it up again.
+export function getYoutubeViewers(
+  videoId: string,
+  maxAgeMs = YT_TTL_MS,
+): Promise<YoutubeViewerResult> {
   const hit = ytCache.get(videoId);
-  if (hit && Date.now() - hit.at < YT_TTL_MS) return Promise.resolve(hit.data);
+  const now = Date.now();
+  if (hit && (now - hit.at < maxAgeMs || ytStands(videoId, hit, now)))
+    return Promise.resolve(hit.data);
   const pending = ytInflight.get(videoId);
   if (pending) return pending;
   const p = fetchYoutube(videoId)
     .then((data) => {
       ytCache.set(videoId, { at: Date.now(), data });
       if (ytCache.size > 512)
-        for (const [k, v] of ytCache) if (Date.now() - v.at >= YT_TTL_MS) ytCache.delete(k);
+        for (const [k, v] of ytCache) if (Date.now() - v.at >= KEPT_COUNT_MS) ytCache.delete(k);
       return data;
+    })
+    .catch((error) => {
+      if (!ytBackedOff(videoId, Date.now())) ytRetryAt.set(videoId, Date.now() + YT_RETRY_MS);
+      throw error;
     })
     .finally(() => ytInflight.delete(videoId));
   ytInflight.set(videoId, p);
@@ -77,11 +107,18 @@ export function getYoutubeViewers(videoId: string): Promise<YoutubeViewerResult>
 // ============================ Twitch (public GQL) ============================
 const TWITCH_CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko";
 const TW_TTL_MS = 10_000;
+// After a failed lookup none is tried for TW_RETRY_MS (the last counts stand), as for YouTube's.
+const TW_RETRY_MS = 60_000;
+const twRetryAt = processCache<"at", number>("viewers.twRetryAt");
+const twBackedOff = (now: number) => (twRetryAt.get("at") ?? 0) > now;
+// As ytStands: a count, never an old "offline".
+const twStands = (hit: { value: number } | undefined, now: number) =>
+  hit != null && hit.value >= 0 && twBackedOff(now);
 const TW_OFFLINE = -1;
 const normLogin = (l: string) => l.trim().toLowerCase();
 
-const twCache = new Map<string, { at: number; value: number }>();
-const twInflight = new Map<string, Promise<Record<string, number>>>();
+const twCache = processCache<string, { at: number; value: number }>("viewers.tw");
+const twInflight = processCache<string, Promise<Record<string, number>>>("viewers.twInflight");
 
 async function fetchTwitch(logins: string[]): Promise<Record<string, number>> {
   const fields = logins
@@ -98,6 +135,7 @@ async function fetchTwitch(logins: string[]): Promise<Record<string, number>> {
       Referer: "https://www.twitch.tv/",
     },
     body,
+    signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error(`twitch ${r.status}`);
   const payload = await r.json();
@@ -113,16 +151,20 @@ async function fetchTwitch(logins: string[]): Promise<Record<string, number>> {
   );
 }
 
-export async function getTwitchViewers(logins: string[]): Promise<Record<string, number>> {
+export async function getTwitchViewers(
+  logins: string[],
+  maxAgeMs = TW_TTL_MS,
+): Promise<Record<string, number>> {
   const uniq = [...new Set(logins.map(normLogin))].filter(Boolean);
   const out: Record<string, number> = {};
   const missing: string[] = [];
+  const now = Date.now();
   for (const l of uniq) {
     const hit = twCache.get(l);
-    if (hit && Date.now() - hit.at < TW_TTL_MS) out[l] = hit.value;
+    if (hit && (now - hit.at < maxAgeMs || twStands(hit, now))) out[l] = hit.value;
     else missing.push(l);
   }
-  if (!missing.length) return out;
+  if (!missing.length || twBackedOff(now)) return out;
   const key = missing.join(",");
   let req = twInflight.get(key);
   if (!req) {
@@ -131,6 +173,10 @@ export async function getTwitchViewers(logins: string[]): Promise<Record<string,
         const now = Date.now();
         for (const [l, v] of Object.entries(counts)) twCache.set(l, { at: now, value: v });
         return counts;
+      })
+      .catch((error) => {
+        twRetryAt.set("at", Date.now() + TW_RETRY_MS);
+        throw error;
       })
       .finally(() => twInflight.delete(key));
     twInflight.set(key, req);
@@ -213,11 +259,43 @@ function twLoginOf(v: any): string | null {
 }
 
 // ===================== inject _ccv into a holodex live array =====================
-// Never let a slow source hold up the list: after this budget we inject whatever counts
-// have landed and return, so the client still gets its videos promptly.
-const INJECT_BUDGET_MS = 2500;
+// The viewer count a live video was last looked up with (as loading a live list does), within
+// KNOWN_MS, without waiting for one: for a page to render with, which then refreshes it.
+const KNOWN_MS = 60_000;
+export function knownLiveViewers(video: any): number | undefined {
+  if (video?.status !== "live") return undefined;
+  const now = Date.now();
+  const id = ytIdOf(video);
+  if (id != null) {
+    const hit = ytCache.get(id);
+    const known = hit && now - hit.at < KNOWN_MS && hit.data.isLive ? hit.data.live_viewers : null;
+    return typeof known === "number" && known >= 0 ? known : undefined;
+  }
+  const login = twLoginOf(video);
+  const hit = login != null ? twCache.get(login) : undefined;
+  return hit && now - hit.at < KNOWN_MS && hit.value >= 0 ? hit.value : undefined;
+}
 
-export async function injectLiveViewerCounts(videos: any[]): Promise<any[]> {
+// Never let a slow source hold up the list: after this budget we inject whatever counts
+// have landed and return, so the client still gets its videos promptly. Lookups answer in
+// 100–500ms, but now and then one hangs for seconds (YouTube's, up to 10s), and each list has one
+// count or more to look up, so a longer budget mostly waited for that one: a cold list took the
+// API's time and then the whole budget, past what the page waits for it. A lookup still going
+// lands in the cache for the next list; until then the video shows no count, as when one can't be
+// read, and the next live poll (each minute) fills it in.
+const INJECT_BUDGET_MS = 800;
+// How old a count a list nobody is looking at may carry (see loadLiveList's lingering lists, and
+// the all-orgs list): they load again each minute, and looking up every stream's count each time
+// would be most of their cost. A page that opens with such a list refreshes its counts with its
+// first live poll, within a minute. At 5 minutes, every live stream's count cost 11 lookups a
+// minute; at 15, about 4.
+export const KEPT_COUNT_MS = 15 * 60_000;
+
+// `countsMaxAgeMs`: how old a count looked up before may be, to use it rather than look it up.
+export async function injectLiveViewerCounts(
+  videos: any[],
+  countsMaxAgeMs?: number,
+): Promise<any[]> {
   if (!Array.isArray(videos) || !videos.length) return videos;
   const live = videos.filter((v) => v?.status === "live");
   if (!live.length) return videos;
@@ -233,25 +311,63 @@ export async function injectLiveViewerCounts(videos: any[]): Promise<any[]> {
     // that actually resolve land in ytResults; timeouts/errors stay absent (never removed).
     ...ytIds.map(async (id) => {
       try {
-        ytResults[id] = await getYoutubeViewers(id);
+        ytResults[id] = await getYoutubeViewers(id, countsMaxAgeMs);
       } catch {
         /* unreachable -> leave absent */
       }
     }),
     (async () => {
       try {
-        Object.assign(twMap, await getTwitchViewers(twLogins));
+        Object.assign(twMap, await getTwitchViewers(twLogins, countsMaxAgeMs));
       } catch {
         /* ignore */
       }
     })(),
   ]);
   await Promise.race([done, new Promise((r) => setTimeout(r, INJECT_BUDGET_MS))]);
+  return applyViewerCounts(videos, ytResults, twMap);
+}
 
-  // A live entry is dropped only when the platform positively confirms it ended while
-  // Holodex still lists it (stale data) — YouTube's renderer says not-live, or Twitch says
-  // offline. Members-only streams (no public count by design) and streams we simply couldn't
-  // reach are always kept, so we never drop something that's actually still live.
+// The list injectLiveViewerCounts would give from the counts at hand alone (up to `maxAgeMs` old,
+// or a count of any age from a source not being asked now, see ytStands), without waiting: null
+// when it would look one up. `partial`: with the counts at hand even then.
+export function injectCachedViewerCounts(
+  videos: any[],
+  maxAgeMs: number,
+  partial = false,
+): any[] | null {
+  const now = Date.now();
+  const yt: Record<string, YoutubeViewerResult> = {};
+  const tw: Record<string, number> = {};
+  let complete = true;
+  for (const v of videos) {
+    if (v?.status !== "live") continue;
+    const id = ytIdOf(v);
+    if (id != null) {
+      const hit = ytCache.get(id);
+      if (hit && (now - hit.at < maxAgeMs || ytStands(id, hit, now))) yt[id] = hit.data;
+      else if (!ytBackedOff(id, now)) complete = false;
+      continue;
+    }
+    const l = twLoginOf(v);
+    if (l == null) continue;
+    const hit = twCache.get(l);
+    if (hit && (now - hit.at < maxAgeMs || twStands(hit, now))) tw[l] = hit.value;
+    else if (!twBackedOff(now)) complete = false;
+  }
+  return complete || partial ? applyViewerCounts(videos, yt, tw) : null;
+}
+
+// The videos with the counts found (by YouTube id, by Twitch login) as `_ccv` on the live ones.
+// A live entry is dropped only when the platform positively confirms it ended while Holodex still
+// lists it (stale data) — YouTube's renderer says not-live, or Twitch says offline. Members-only
+// streams (no public count by design) and streams we simply couldn't reach are always kept, so we
+// never drop something that's actually still live.
+function applyViewerCounts(
+  videos: any[],
+  ytResults: Record<string, YoutubeViewerResult>,
+  twMap: Record<string, number>,
+): any[] {
   const isMembersOnly = (v: any) => v?.topic_id === "membersonly";
   return videos.flatMap((v) => {
     if (v?.status !== "live") return [v];

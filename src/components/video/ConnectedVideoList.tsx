@@ -1,29 +1,52 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  use,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
-import { VideoListTopControls } from "@/components/nav/VideoListTopControls";
+import { ConnectedListControls } from "@/components/nav/VideoListTopControls";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { GenericListLoader } from "@/components/video/GenericListLoader";
+import { GenericListLoader, INFINITE_LOOKAHEAD_PX } from "@/components/video/GenericListLoader";
 import { SkeletonCardList } from "@/components/video/SkeletonCardList";
 import { VideoCardList } from "@/components/video/VideoCardList";
 import { ALL_VTUBERS_ORG } from "@/lib/consts";
 import { HOME_TABS } from "@/lib/cookie-codec";
-import { type DisplayMode, displayModeFor } from "@/lib/display-mode";
 import { getLiveViewerCount } from "@/lib/functions";
 import {
   buildHomeTabQuery,
   clearHomeMultiOrgVideoCache,
   ensureFavoritesVideoFetch,
   ensureHomeMultiOrgVideoFetch,
+  firstPageExhausted,
   getHomeMultiOrgVideoCache,
+  mergedTabPage,
+  mergeTabLists,
+  primeHomeMultiOrgVideoCache,
 } from "@/lib/home-video-loader";
-import { useDomElement } from "@/lib/hooks";
+import { usePortalTarget } from "@/lib/hooks";
+import {
+  DEFAULT_HOME_LIST_CONTROLS,
+  type HomeListControls,
+  resetHomeListControls,
+  setHomeListControls,
+  useHomeListControls,
+} from "@/lib/home-list-controls";
+import { homeLiveTargets, liveCacheKey, type ServerLiveList } from "@/lib/live-list";
 import { runWhenSettled } from "@/lib/idle";
+import { type ApiSeed, homeTabVideosPath } from "@/lib/page-requests";
 import { useAppState } from "@/lib/store";
 import { getBreakpoint } from "@/lib/utils";
+import { extractItems } from "@/lib/video-format";
 
 type AppState = ReturnType<typeof useAppState>;
 
@@ -34,15 +57,53 @@ const OTHER_TABS = [HOME_TABS.ARCHIVE, HOME_TABS.CLIPS];
 function getHomeCachedLoaderPage(cacheKey: string, page: number, limit: number) {
   const cached = getHomeMultiOrgVideoCache(cacheKey);
   if (!cached?.isReady()) return null;
-  const offset = (page - 1) * limit;
-  const snap = cached.getCurrentItems();
-  if (!cached.isExhausted() && offset + limit > snap.length) return null;
-  return {
-    items: snap.slice(offset, offset + limit),
-    offset,
-    total: cached.isExhausted() ? snap.length : Math.max(snap.length + limit, offset + limit),
-  };
+  return mergedTabPage(cached.getCurrentItems(), cached.isExhausted(), page, limit);
 }
+
+// The archive or clips tab's first pages, by org, if the server loaded them with the page (see
+// app/page.tsx) and they are what this list asks for: then the list shows them from its first
+// render, which the server renders it with, and its cache goes on from them.
+function useServerTabPages(
+  serverTab: ServerTab | null | undefined,
+  {
+    tab,
+    isFavPage,
+    toDate,
+    clipLangs,
+    targets,
+  }: {
+    tab: number;
+    isFavPage: boolean;
+    toDate: string | null;
+    clipLangs: string[];
+    targets: any[];
+  },
+) {
+  const matches =
+    !!serverTab &&
+    serverTab.tab === tab &&
+    !isFavPage &&
+    !toDate &&
+    serverTab.seeds.length === targets.length &&
+    serverTab.seeds.every((seed, i) => seed.path === homeTabVideosPath(tab, clipLangs, targets[i]));
+  // The seeds have resolved by the time the server renders the page with them.
+  const bodies = matches ? serverTab.seeds.map((seed) => use(seed.data)) : null;
+  // Merged once per server tab: its seeds' data, hence `bodies`, never changes.
+  const shown = matches ? serverTab : null;
+  return useMemo(
+    () =>
+      shown && bodies
+        ? {
+            bodies,
+            snap: mergeTabLists(bodies.map(extractItems), tab === HOME_TABS.ARCHIVE),
+            exhausted: bodies.every(firstPageExhausted),
+          }
+        : null,
+    [shown, tab],
+  );
+}
+
+export type ServerTab = { tab: number; seeds: ApiSeed[] };
 
 // Loads more of a cached video list until it holds `count` items or runs out. Each page needs
 // the previous page's cursor, so pages are fetched one after another.
@@ -55,7 +116,16 @@ async function fetchCacheUntil(
   return fetchCacheUntil(cached, count);
 }
 
-// Columns per breakpoint grow with the grid density; avatars hide once cards get too narrow.
+// Hides the cards' channel avatars once cards get too narrow: below 960px wide at the first
+// denser grid size, below 1264px at the next. By media query, like the columns, so a list the
+// server renders without knowing the width already looks as it will in the browser.
+const NARROW_AVATARS_HIDDEN = [
+  "",
+  "max-[960px]:[&_[data-card-avatar]]:hidden",
+  "max-[1264px]:[&_[data-card-avatar]]:hidden",
+];
+
+// Columns per breakpoint grow with the grid density.
 function useListGeometry(windowWidth: number, gs: number) {
   const cols = useMemo(
     () => ({ xs: 1 + gs, sm: 2 + gs, md: 3 + gs, lg: 4 + gs, xl: 5 + gs }),
@@ -65,8 +135,8 @@ function useListGeometry(windowWidth: number, gs: number) {
     () => getBreakpoint(windowWidth || (typeof window !== "undefined" ? window.innerWidth : 1440)),
     [windowWidth],
   );
-  const includeAvatar = !((bp === "md" && gs > 1) || ((bp === "sm" || bp === "xs") && gs > 0));
-  return { cols, includeAvatar, perRow: cols[bp] || 5 + gs };
+  const avatarClass = NARROW_AVATARS_HIDDEN[Math.min(gs, 2)];
+  return { cols, avatarClass, perRow: cols[bp] || 5 + gs };
 }
 
 // Cache key per tab for this list's identity (home/favorites, scroll/page mode, grid size, org
@@ -160,9 +230,27 @@ function useFilterConfig(
 
 // The live/upcoming list: the caller's override (multiview), else the store's favorites or home
 // list with its loading state.
-function liveListState(app: AppState, liveContent: any[] | null, isFavPage: boolean) {
+function liveListState(
+  app: AppState,
+  liveContent: any[] | null,
+  isFavPage: boolean,
+  server: { videos: any[] | null; live: ServerLiveList | null },
+) {
   if (liveContent !== null)
     return { liveSource: liveContent ?? NO_VIDEOS, isLoading: false, hasError: false };
+  // The home list the server rendered, until the page has fetched one for the same orgs: it
+  // hydrates before the store has loaded anything, and is newer than what the store saved.
+  if (
+    !isFavPage &&
+    server.videos &&
+    server.live &&
+    app.homeLiveSource !== "fetched" &&
+    liveCacheKey(homeLiveTargets(app.selectedHomeOrgs)) === server.live.key
+  )
+    return { liveSource: server.videos, isLoading: false, hasError: false };
+  // A list the store holds for other orgs (the selection has just changed) isn't this one.
+  if (!isFavPage && app.homeLiveCacheKey !== liveCacheKey(homeLiveTargets(app.selectedHomeOrgs)))
+    return { liveSource: NO_VIDEOS, isLoading: true, hasError: false };
   if (isFavPage)
     return {
       liveSource: app.favoritesLive,
@@ -313,18 +401,46 @@ function useListTracking({
 // Only mount a capped window of live/upcoming cards, revealing more on scroll (append-only, so
 // nothing ever unmounts -> no thumbnail reload). Keeps switching tabs and resizing cheap even
 // with 100+ streams.
+// How many live cards the window starts with: enough rows to fill the viewport and the observer's
+// lookahead below it (see useLiveWindow), from the rows' height, estimated a little short so it
+// errs towards one row more. A phone shows about nine cards; rendering, and hydrating, sixty of
+// them was most of what its first load had to do.
+const LIVE_LOOKAHEAD_PX = 600;
+const NAV_HEIGHT_PX = 64;
+function initialLiveWindow(
+  viewMode: string,
+  perRow: number,
+  windowWidth: number,
+  windowHeight: number,
+  lookahead = LIVE_LOOKAHEAD_PX,
+  extraRows = 1,
+) {
+  const grid = viewMode === "grid";
+  // A grid card is a 16:9 thumbnail over about 100px of text (the list is at most ~1500px wide);
+  // a list row is 85px, a dense one 49px.
+  const rowHeight = grid
+    ? ((Math.min(windowWidth, 1500) - 64) / perRow) * (9 / 16) + 80
+    : viewMode === "list"
+      ? 80
+      : 46;
+  const rows = Math.ceil((windowHeight - NAV_HEIGHT_PX + lookahead) / rowHeight) + extraRows;
+  return rows * (grid ? perRow : 1);
+}
+
 function useLiveWindow({
   cacheKey,
   perRow,
   tab,
   total,
+  initialLimit,
 }: {
   cacheKey: string;
   perRow: number;
   tab: number;
   total: number;
+  initialLimit: number;
 }) {
-  const [liveLimit, setLiveLimit] = useState(60);
+  const [liveLimit, setLiveLimit] = useState(initialLimit);
   const liveSentinel = useRef<HTMLDivElement | null>(null);
   // Reset the window when the list identity changes (tab/org/fav switch), then grow on scroll.
   // The initial window must extend past the observer's lookahead margin below the first
@@ -334,7 +450,7 @@ function useLiveWindow({
   const [liveLimitKey, setLiveLimitKey] = useState(cacheKey);
   if (liveLimitKey !== cacheKey) {
     setLiveLimitKey(cacheKey);
-    setLiveLimit(Math.max(perRow * 10, 60));
+    setLiveLimit(initialLimit);
   }
   useEffect(() => {
     if (tab !== HOME_TABS.LIVE_UPCOMING || liveLimit >= total) return;
@@ -344,7 +460,7 @@ function useLiveWindow({
       (entries) => {
         if (entries[0]?.isIntersecting) setLiveLimit((l) => l + perRow * 8);
       },
-      { rootMargin: "600px 0px" },
+      { rootMargin: `${LIVE_LOOKAHEAD_PX}px 0px` },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -455,7 +571,8 @@ type ListLook = {
   attrs: Record<string, any>;
   cols: { xs: number; sm: number; md: number; lg: number; xl: number };
   viewMode: string;
-  includeAvatar: boolean;
+  // Hides the avatars on narrow cards (see NARROW_AVATARS_HIDDEN).
+  avatarClass: string;
   skeletonAvatar: boolean;
   filterConfig: ReturnType<typeof useFilterConfig>;
   inMultiViewSelector?: boolean;
@@ -467,7 +584,8 @@ function HomeVideoList({ look, videos }: { look: ListLook; videos: any[] }) {
       {...look.attrs}
       videos={videos}
       includeChannel
-      includeAvatar={look.includeAvatar}
+      includeAvatar
+      className={look.avatarClass}
       cols={look.cols}
       filterConfig={look.filterConfig}
       denseList={look.viewMode === "denseList"}
@@ -486,6 +604,7 @@ function HomeSkeletons({ look }: { look: ListLook }) {
       horizontal={look.viewMode === "list"}
       includeChannel
       includeAvatar={look.skeletonAvatar}
+      className={look.avatarClass}
       hideThumbnail={app.settings.hideThumbnail}
       autoFit={look.attrs.autoFit}
       autoFitMin={look.attrs.autoFitMin}
@@ -588,21 +707,26 @@ function PagedVideoSection({
   cacheKey,
   scrollMode,
   perPage,
+  initialPages,
   loadFn,
+  getCachedPage,
 }: {
   look: ListLook;
   cacheKey: string;
   scrollMode: boolean;
   perPage: number;
+  initialPages: number;
   loadFn: ReturnType<typeof useCachedLoadFn>;
+  getCachedPage?: (cacheKey: string, page: number, limit: number) => any;
 }) {
   return (
     <GenericListLoader
       cacheKey={cacheKey}
-      getCachedPage={scrollMode ? undefined : getHomeCachedLoaderPage}
+      getCachedPage={getCachedPage}
       infiniteLoad={scrollMode}
       paginate={!scrollMode}
       perPage={perPage}
+      initialPages={initialPages}
       loadFn={loadFn}
     >
       {({ data, isLoading: loading, isFetching }) => (
@@ -625,63 +749,14 @@ function PagedVideoSection({
   );
 }
 
-// Sort, filter, date, clip language and display controls, portaled into the nav.
+// Sort, filter, date, clip language and display controls, portaled into the multiview selector's
+// toolbar (the home list's are the nav's own, see MainNav).
 function ListControlsPortal({
   target,
-  tab,
-  isActive,
-  sortBy,
-  toDate,
-  clipLangs,
-  onSortByChange,
-  onToDateChange,
-}: {
-  target: HTMLElement | null;
-  tab: number;
-  isActive: boolean;
-  sortBy: string;
-  toDate: string | null;
-  clipLangs: string[];
-  onSortByChange: (value: string) => void;
-  onToDateChange: (value: string | null) => void;
-}) {
-  const app = useAppState();
-  const viewMode = app.settings.homeViewMode || "grid";
+  ...controls
+}: { target: HTMLElement | null } & ComponentProps<typeof ConnectedListControls>) {
   if (!target) return null;
-
-  const toggleClipLang = (value: string, checked: boolean) => {
-    const next = new Set(clipLangs);
-    if (checked) next.add(value);
-    else next.delete(value);
-    app.patchSettings({ clipLangs: [...next].sort() });
-  };
-
-  function setDisplayMode(next: DisplayMode) {
-    if (next.startsWith("grid-")) {
-      const size = Number(next.slice(5)) || 0;
-      if (viewMode !== "grid") app.patchSettings({ homeViewMode: "grid" });
-      app.setCurrentGridSize(size);
-      return;
-    }
-    if (viewMode !== next) app.patchSettings({ homeViewMode: next });
-    app.setCurrentGridSize(0);
-  }
-
-  return createPortal(
-    <VideoListTopControls
-      tab={tab}
-      isActive={isActive}
-      sortBy={sortBy}
-      displayMode={displayModeFor(viewMode, app.currentGridSize)}
-      toDate={toDate}
-      clipLangs={clipLangs}
-      onSortByChange={onSortByChange}
-      onDisplayModeChange={setDisplayMode}
-      onToDateChange={onToDateChange}
-      onToggleClipLang={toggleClipLang}
-    />,
-    target,
-  );
+  return createPortal(<ConnectedListControls {...controls} />, target);
 }
 
 export function ConnectedVideoList({
@@ -692,9 +767,15 @@ export function ConnectedVideoList({
   datePortalName = "",
   inMultiViewSelector,
   orgTargetsOverride = null,
+  serverVideos = null,
+  serverLive = null,
+  serverTab = null,
   ...attrs
 }: {
   liveContent?: any[] | null;
+  serverVideos?: any[] | null;
+  serverLive?: ServerLiveList | null;
+  serverTab?: ServerTab | null;
   isFavPage?: boolean;
   tab?: number;
   isActive?: boolean;
@@ -704,13 +785,21 @@ export function ConnectedVideoList({
   [key: string]: any;
 }) {
   const app = useAppState();
-  const [toDate, setToDate] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState("viewers");
+  // The home list's sort and date are the nav's too, which shows their controls (see MainNav);
+  // the multiview selector's are its own, with their controls in its toolbar.
+  const navControls = !datePortalName;
+  const shared = useHomeListControls();
+  const [own, setOwn] = useState(DEFAULT_HOME_LIST_CONTROLS);
+  const { sortBy, toDate } = navControls ? shared : own;
+  const setControls = navControls
+    ? setHomeListControls
+    : (patch: Partial<HomeListControls>) => setOwn((c) => ({ ...c, ...patch }));
+  useEffect(() => (navControls ? resetHomeListControls : undefined), [navControls]);
 
   const clipLangs: string[] = app.settings.clipLangs ?? NO_LANGS;
   const viewMode = app.settings.homeViewMode || "grid";
   const scrollMode = app.settings.scrollMode;
-  const { cols, includeAvatar, perRow } = useListGeometry(app.windowWidth, app.currentGridSize);
+  const { cols, avatarClass, perRow } = useListGeometry(app.windowWidth, app.currentGridSize);
   const { orgsKey, keyFor, targets, activeOrgCount } = useListKeys(app, {
     isFavPage,
     toDate,
@@ -719,9 +808,12 @@ export function ConnectedVideoList({
   });
   const cacheKey = keyFor(tab);
   const filterConfig = useFilterConfig(app, { isFavPage, tab, targets, activeOrgCount });
-  const portalTarget = useDomElement(datePortalName || `date-selector${isFavPage}`);
+  const portalTarget = usePortalTarget(datePortalName);
 
-  const { liveSource, isLoading, hasError } = liveListState(app, liveContent, isFavPage);
+  const { liveSource, isLoading, hasError } = liveListState(app, liveContent, isFavPage, {
+    videos: serverVideos,
+    live: serverLive,
+  });
   const lists = useSortedLive(liveSource, sortBy, app.settings);
   const { first, total } = liveUpcomingLayout(
     viewMode === "grid",
@@ -747,7 +839,13 @@ export function ConnectedVideoList({
     liveLength: lists.live.length,
     cacheKey,
   });
-  const { liveLimit, liveSentinel } = useLiveWindow({ cacheKey, perRow, tab, total });
+  const { liveLimit, liveSentinel } = useLiveWindow({
+    cacheKey,
+    perRow,
+    tab,
+    total,
+    initialLimit: initialLiveWindow(viewMode, perRow, app.windowWidth, app.windowHeight),
+  });
   useWarmTabCaches(app, {
     isActive,
     isFavPage,
@@ -767,13 +865,30 @@ export function ConnectedVideoList({
     cacheKey,
     targets,
   });
+  const serverPages = useServerTabPages(serverTab, { tab, isFavPage, toDate, clipLangs, targets });
+  // Once the cache has the list it is the newer copy; until then, the server's pages. (The cache
+  // is empty on the server.) Infinite lists only take a first page from the server.
+  const getTabPage = useCallback(
+    (key: string, page: number, limit: number) => {
+      const cached = scrollMode ? null : getHomeCachedLoaderPage(key, page, limit);
+      if (cached || !serverPages || key !== cacheKey) return cached;
+      return mergedTabPage(serverPages.snap, serverPages.exhausted, page, limit);
+    },
+    [scrollMode, serverPages, cacheKey],
+  );
+  const primeTab = useEffectEvent(() => {
+    if (!serverPages) return;
+    const query = { ...buildQuery(tab), paginated: !scrollMode };
+    primeHomeMultiOrgVideoCache(cacheKey, query, targets, tab, serverPages.bodies);
+  });
+  useLayoutEffect(() => primeTab(), [serverPages]);
 
   const look: ListLook = {
     attrs,
     cols,
     viewMode,
-    includeAvatar,
-    skeletonAvatar: tab === HOME_TABS.LIVE_UPCOMING && includeAvatar,
+    avatarClass,
+    skeletonAvatar: tab === HOME_TABS.LIVE_UPCOMING,
     filterConfig,
     inMultiViewSelector,
   };
@@ -787,9 +902,8 @@ export function ConnectedVideoList({
         isActive={isActive}
         sortBy={sortBy}
         toDate={toDate}
-        clipLangs={clipLangs}
-        onSortByChange={setSortBy}
-        onToDateChange={setToDate}
+        onSortByChange={(value) => setControls({ sortBy: value })}
+        onToDateChange={(value) => setControls({ toDate: value })}
       />
       {tab === HOME_TABS.LIVE_UPCOMING ? (
         <LiveUpcomingSection
@@ -810,7 +924,19 @@ export function ConnectedVideoList({
           cacheKey={cacheKey}
           scrollMode={scrollMode}
           perPage={perRow * 4}
+          initialPages={Math.ceil(
+            initialLiveWindow(
+              viewMode,
+              perRow,
+              app.windowWidth,
+              app.windowHeight,
+              INFINITE_LOOKAHEAD_PX,
+              0,
+            ) /
+              (perRow * 4),
+          )}
           loadFn={loadFn}
+          getCachedPage={getTabPage}
         />
       )}
     </div>

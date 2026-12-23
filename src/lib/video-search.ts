@@ -4,7 +4,7 @@
 
 // v3 returns at most 50 videos per request and pages no further than its first 5000 results.
 export const VIDEO_SEARCH_MAX_LIMIT = 50;
-export const VIDEO_SEARCH_RESULT_WINDOW = 5000;
+const VIDEO_SEARCH_RESULT_WINDOW = 5000;
 
 // `q` holds the filters (search, vtuber, topic, org, type); `sort` is a v3 sort name.
 export type VideoSearchQuery = { q: Record<string, any>; sort: string };

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ArchiveTranslations } from "@/components/chat/ArchiveTranslations";
 import { LiveTranslations } from "@/components/chat/LiveTranslations";
 import { Card, CardContent } from "@/components/ui/card";
@@ -85,10 +85,10 @@ function needsChatExtension(isClient: boolean, video?: Record<string, any> | nul
   return isClient && !(window as any).ARCHIVE_CHAT_OVERRIDE && video?.status === "past";
 }
 
-function ExtensionNotice() {
+function ExtensionNotice({ className }: { className?: string }) {
   const t = useTranslations();
   return (
-    <div className="p-5 text-sm text-muted-foreground">
+    <div className={cn("p-5 text-sm text-muted-foreground", className)}>
       {t("views.watch.chat.archiveNeedExtensionBefore")}{" "}
       <Link href="/extension" className="text-primary underline underline-offset-4">
         Holodex+
@@ -105,12 +105,15 @@ export function WatchLiveChat({
   className = "",
   fluid = false,
   useLocalSubtitleToggle = false,
+  waitForPlayer = false,
   onVideoUpdate,
   onTimeJump,
 }: {
   video?: Record<string, any> | null;
   currentTime?: number;
   modelValue: { showTlChat: boolean; showYtChat: boolean };
+  // Hold YouTube's chat back while the page's player starts (see the watch page).
+  waitForPlayer?: boolean;
   className?: string;
   fluid?: boolean;
   scale?: number;
@@ -121,15 +124,17 @@ export function WatchLiveChat({
   const appStore = useAppState();
   const t = useTranslations();
   const ytChat = useRef<HTMLIFrameElement | null>(null);
-  const [chatLoaded, setChatLoaded] = useState(false);
   // Browser-only flags (set by the extension) are read after hydration so the first client
   // render matches the server markup.
   const isClient = useIsClient();
   const needExtension = needsChatExtension(isClient, video);
+  // Until then a past stream's page has both its chat replay and the notice in place of it, and
+  // CSS shows the one the boot script found the extension for (see archive-chat-only).
+  const archiveUnknown = !isClient && video?.status === "past";
   const showTlChat = modelValue.showTlChat;
   const showYtChat = modelValue.showYtChat;
   const liveChatUrl = useMemo(() => {
-    if (!video || !isClient) return null;
+    if (!video || !isClient || waitForPlayer) return null;
     const query: Record<string, string> = {
       v: video.id,
       embed_domain: window.location.hostname,
@@ -148,7 +153,7 @@ export function WatchLiveChat({
       return `https://www.youtube.com/redirect_replay_chat?${q}`;
     }
     return `https://www.youtube.com/live_chat?${q}`;
-  }, [video, appStore.settings.darkMode, isClient]);
+  }, [video, appStore.settings.darkMode, isClient, waitForPlayer]);
   const paneClass = showTlChat && showYtChat ? "min-h-0 flex-1 basis-0" : "min-h-0 flex-1";
   const tlPanelClass = cn(
     paneClass,
@@ -156,20 +161,16 @@ export function WatchLiveChat({
     !showYtChat && "pb-[env(safe-area-inset-bottom)]",
   );
   const embeddedChatClass = cn(
-    "relative min-h-0 w-full [&>iframe]:absolute [&>iframe]:z-[3] [&>iframe]:h-full [&>iframe]:w-full",
+    "relative min-h-0 w-full [&>iframe]:absolute [&>iframe]:z-[3] [&>iframe]:h-full [&>iframe]:w-full [&>iframe]:embed-frame",
     paneClass,
   );
 
   const postFrameTime = (t: number) =>
     ytChat.current?.contentWindow?.postMessage({ "yt-player-video-progress": t }, "*");
   const handleChatLoad = () => {
-    setChatLoaded(true);
     if (video?.status === "past") postFrameTime(currentTime);
   };
 
-  useEffect(() => {
-    setChatLoaded(false);
-  }, [showYtChat, liveChatUrl]);
   useEffect(() => {
     if (video?.status === "past") postFrameTime(currentTime);
   }, [currentTime, video?.status]);
@@ -182,11 +183,6 @@ export function WatchLiveChat({
         className,
       )}
     >
-      {showYtChat && !needExtension && !chatLoaded ? (
-        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-          {t("views.watch.chat.loading")}
-        </span>
-      ) : null}
       {showTlChat ? (
         <TranslationPane
           video={video}
@@ -200,18 +196,26 @@ export function WatchLiveChat({
         />
       ) : null}
       {showYtChat && !needExtension ? (
-        <div className={embeddedChatClass}>
-          <iframe
-            ref={ytChat}
-            src={liveChatUrl || ""}
-            title={t("views.watch.chat.ytChatLabel")}
-            sandbox={CHAT_EMBED_SANDBOX}
-            frameBorder={0}
-            onLoad={handleChatLoad}
-          />
+        <div className={cn(embeddedChatClass, archiveUnknown && "archive-chat-only")}>
+          {/* Added with its address, once that is known, rather than added empty and given one:
+              an iframe with none would load this page into itself. Until the chat draws (0.8-1s
+              on a slow phone, even when it starts with the page) the pane stays empty, as
+              YouTube's does: a loading notice would show for a moment and be covered. */}
+          {liveChatUrl ? (
+            <iframe
+              ref={ytChat}
+              src={liveChatUrl}
+              title={t("views.watch.chat.ytChatLabel")}
+              sandbox={CHAT_EMBED_SANDBOX}
+              frameBorder={0}
+              onLoad={handleChatLoad}
+            />
+          ) : null}
         </div>
       ) : null}
-      {needExtension ? <ExtensionNotice /> : null}
+      {needExtension || archiveUnknown ? (
+        <ExtensionNotice className={archiveUnknown ? "archive-chat-missing" : undefined} />
+      ) : null}
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
-import { useDomElement } from "@/lib/hooks";
+import { usePortalTarget } from "@/lib/hooks";
 import { Captions, ChevronLeft, ChevronRight, Maximize2 } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 import { dayjs } from "@/lib/time";
@@ -64,7 +64,7 @@ export function ArchiveTranslations({
     setSyncedSubtitleSetting(subtitleSettingKey);
     if (!useLocalSubtitleToggle) setShowSubtitle(settingShowSubtitle);
   }
-  const subtitleTarget = useDomElement(video?.id ? `overlay-${video.id}` : "");
+  const subtitleTarget = usePortalTarget(video?.id ? `overlay-${video.id}` : "");
   const expandedMsgId = `tl-expanded-${useId().replace(/:/g, "")}`;
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const startTimeMillis = video?.available_at ? Number(dayjs(video.available_at)) : null;

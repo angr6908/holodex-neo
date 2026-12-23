@@ -1,12 +1,7 @@
-import axios from "axios";
-import { CACHE_TTL_MS, CHANNEL_URL_REGEX, VIDEO_URL_REGEX } from "@/lib/consts";
-import {
-  isLiveInWindow,
-  type LiveListSeed,
-  liveListOrgs,
-  liveListPath,
-  queryString as qs,
-} from "@/lib/live-list";
+import { API_FRESH_HEADER, CACHE_TTL_MS, CHANNEL_URL_REGEX, VIDEO_URL_REGEX } from "@/lib/consts";
+import { pageStreamed } from "@/lib/idle";
+import { isLiveInWindow, liveListOrgs, liveListPath, queryString as qs } from "@/lib/live-list";
+import { type ApiSeed, channelPath, channelVideosPath, videoPath } from "@/lib/page-requests";
 import { dayjs } from "@/lib/time";
 import {
   type VideoSearchPage,
@@ -17,7 +12,7 @@ import {
 
 const MCHATX = "https://repo.mchatx.org";
 const MAX_CONCURRENT = 6;
-// A seeded live list is only used by a request made soon after the page loaded.
+// A request the server started with the page is only used by a request made soon after it loaded.
 const SEED_TTL_MS = 30_000;
 
 let active = 0;
@@ -67,26 +62,128 @@ function dedupGet<T>(url: string, config?: any, force = false): Promise<T> {
   }
   const existing = inflight.get(key);
   if (existing) return existing;
-  return track(key, enqueue(() => ax.get(url, config)));
+  // A forced request takes no stale response from the API route either (see cachedApiGet).
+  const sent = force
+    ? { ...config, headers: { ...config?.headers, [API_FRESH_HEADER]: "1" } }
+    : config;
+  return track(
+    key,
+    enqueue(() => ax.get(url, sent)),
+  );
 }
 
-const ax = axios.create({ baseURL: "/api/v2", timeout: 30000 });
-const ax3 = axios.create({ baseURL: "/api/v3", timeout: 30000 });
+// As dedupGet, for a v3 POST whose response depends only on its body (a video search).
+function dedupPost<T>(url: string, body: unknown): Promise<T> {
+  const key = `POST ${url} ${JSON.stringify(body)}`;
+  const e = cache.get(key);
+  if (e) {
+    if (Date.now() - e.ts < CACHE_TTL_MS) return Promise.resolve(e.data);
+    cache.delete(key);
+  }
+  return inflight.get(key) ?? track(key, enqueue(() => ax3.post(url, body)));
+}
 
-// Live lists the server started loading with the page (see app/page.tsx), by request path.
-const liveSeeds = new Map<string, Promise<any[]>>();
+// Responses update the app's state, so one that arrives while part of the page is still
+// streaming in waits for it (see pageStreamed).
+const afterDocument = <T>(request: Promise<T>) =>
+  request.then(
+    async (value) => {
+      await pageStreamed();
+      return value;
+    },
+    async (error) => {
+      await pageStreamed();
+      throw error;
+    },
+  );
 
-export function seedLiveLists(seeds?: LiveListSeed[] | null) {
+// The app's HTTP client: fetch, answering as axios did before it (axios was 40KB of script every
+// page loaded): the parsed body as `data`, with the `status`; a failed response rejects with an
+// error whose `response` holds both. A body goes as JSON unless it is a string already.
+type HttpConfig = { headers?: Record<string, string>; data?: unknown; timeout?: number };
+type HttpResponse = { data: any; status: number };
+const ABSOLUTE_URL = /^([a-z][a-z\d+\-.]*:)?\/\//i;
+
+async function send(method: string, url: string, body: unknown, config: HttpConfig) {
+  const payload = body === undefined ? config.data : body;
+  const headers: Record<string, string> = {
+    Accept: "application/json, text/plain, */*",
+    ...config.headers,
+  };
+  const json = payload != null && typeof payload !== "string";
+  if (json) headers["Content-Type"] ??= "application/json";
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: payload == null ? undefined : json ? JSON.stringify(payload) : (payload as string),
+    signal: config.timeout ? AbortSignal.timeout(config.timeout) : undefined,
+  });
+  const text = await res.text();
+  let data: any = text;
+  try {
+    if (text) data = JSON.parse(text);
+  } catch {}
+  const response: HttpResponse = { data, status: res.status };
+  if (!res.ok)
+    throw Object.assign(new Error(`Request failed with status code ${res.status}`), { response });
+  return response;
+}
+
+function client(base: string, timeout?: number, after = (r: Promise<HttpResponse>) => r) {
+  const at = (url: string) =>
+    !base || ABSOLUTE_URL.test(url) ? url : `${base}/${url.replace(/^\/+/, "")}`;
+  const call = (method: string, url: string, body: unknown, config?: HttpConfig) =>
+    after(send(method, at(url), body, { timeout, ...config }));
+  return {
+    get: (url: string, config?: HttpConfig) => call("GET", url, undefined, config),
+    delete: (url: string, config?: HttpConfig) => call("DELETE", url, undefined, config),
+    post: (url: string, body?: unknown, config?: HttpConfig) => call("POST", url, body, config),
+    put: (url: string, body?: unknown, config?: HttpConfig) => call("PUT", url, body, config),
+    patch: (url: string, body?: unknown, config?: HttpConfig) => call("PATCH", url, body, config),
+  };
+}
+const ax = client("/api/v2", 30000, afterDocument);
+const ax3 = client("/api/v3", 30000, afterDocument);
+// Requests anywhere else, as they are.
+export const http = client("");
+
+// Requests the server started loading with the page (home's live lists, see app/page.tsx; the
+// channel and watch pages', see lib/page-requests), by request path.
+const seeds = new Map<string, Promise<any>>();
+
+export function seedApiRequests(list?: ApiSeed[] | null) {
   // A promise passed from the server arrives as a thenable whose then() doesn't chain.
-  for (const { path, data } of seeds || []) liveSeeds.set(path, Promise.resolve(data));
+  for (const { path, data } of list || []) seeds.set(path, Promise.resolve(data));
 }
 
 // The seed for a request, used only while the page is fresh: seeds come with the document, and
-// a later client-side navigation home may reuse its cached payload, seeds and all.
-function takeLiveSeed(path: string) {
-  const seed = liveSeeds.get(path);
-  liveSeeds.delete(path);
+// a later client-side navigation back may reuse its cached payload, seeds and all.
+function takeSeed(path: string) {
+  const seed = seeds.get(path);
+  seeds.delete(path);
   return seed && performance.now() < SEED_TTL_MS ? seed : null;
+}
+
+// The response body the server got for a request it started with the page, if any, leaving the
+// seed for the request itself (for when the caller can't wait for it).
+export function peekSeed(path: string): Promise<any> | null {
+  const seed = seeds.get(path);
+  return seed && performance.now() < SEED_TTL_MS ? seed : null;
+}
+
+// A GET the server may have started with the page: the response it got (a successful one, hence
+// the status), or, if it has none or its request failed, a request made from here.
+function seededGet(path: string) {
+  const seed = takeSeed(path);
+  if (!seed) return ax.get(path);
+  return seed.then((data) => (data == null ? ax.get(path) : { data, status: 200 }));
+}
+
+// dedupGet for a request the server may have started with the page (see seededGet).
+function seededDedupGet(path: string) {
+  const seed = takeSeed(path);
+  if (!seed) return dedupGet(path);
+  return seed.then((data) => (data == null ? dedupGet(path) : { data, status: 200 }));
 }
 
 // v3 autocomplete returns groups ({ vtuber, topic }); flatten them to v2's typed suggestion list.
@@ -156,26 +253,36 @@ export function jsonpItunes(
 
 export const api = {
   orgs: () =>
-    fetch(`/statics/orgs.json`).then((r) => {
-      if (!r.ok) throw new Error(`Failed to load orgs: HTTP ${r.status}`);
-      return r.json();
-    }),
-  stats: () => axios.get(`/statics/stats.json`),
+    afterDocument(
+      fetch(`/statics/orgs.json`).then((r) => {
+        if (!r.ok) throw new Error(`Failed to load orgs: HTTP ${r.status}`);
+        return r.json();
+      }),
+    ),
+  stats: () => afterDocument(http.get(`/statics/stats.json`)),
   channels: (q: Record<string, any> = {}) => dedupGet(`/channels?${qs(q)}`),
-  videos: (q: Record<string, any> = {}) => dedupGet(`/videos?${qs(q)}`),
+  // A channel list by its path, as channelListPaths gives it.
+  channelsAt: (path: string) => dedupGet(path),
+  videos: (q: Record<string, any> = {}) => seededDedupGet(`/videos?${qs(q)}`),
+  // A list of videos by its path, as homeTabVideosPath writes it.
+  videosAt: (path: string) => seededDedupGet(path),
   live: ({ org, ...q }: Record<string, any> = {}, { force = false }: { force?: boolean } = {}) => {
     const url = liveListPath(org, q);
     const config = { timeout: 10000 };
     // The list the server loaded with the page answers this request (and any identical one made
     // meanwhile); if it failed, the retry below requests it.
-    const seeded = takeLiveSeed(url);
-    if (seeded) track(requestKey(url, config), seeded.then((data) => ({ data })));
+    const seeded = takeSeed(url);
+    if (seeded)
+      track(
+        requestKey(url, config),
+        seeded.then((data) => ({ data })),
+      );
     return dedupGet<any>(url, config, force)
       .catch(() => dedupGet<any>(url, config, force))
       .then((res: any) => (res.data || []).filter(isLiveInWindow));
   },
-  channel: (id: string) => ax.get(`/channels/${id}`),
-  video: (id: string, lang?: string, c?: number) => ax.get(`/videos/${id}?${qs({ lang, c })}`),
+  channel: (id: string) => seededGet(channelPath(id)),
+  video: (id: string, lang?: string, c?: number) => seededGet(videoPath(id, lang, c)),
   // Current title/category and channel bio for a Twitch login, or null when unavailable.
   twitchStreamInfo: (
     login: string,
@@ -199,13 +306,14 @@ export const api = {
   searchVideo(query: VideoSearchQuery, offset: number, limit: number): Promise<VideoSearchPage> {
     const body = videoSearchBody(query, offset, limit);
     if (!body) return Promise.resolve({ items: [], total: null });
-    return ax3.post("/search/videoSearch", body).then((res) => videoSearchPage(res.data));
+    // Shared: the search page's first request usually finds it under way (see preloadSearch).
+    return dedupPost<any>("/search/videoSearch", body).then((res) => videoSearchPage(res.data));
   },
   searchVideoByOrgs: (
     query: VideoSearchQuery,
     requests: Array<{ org: string; offset: number }>,
     limit: number,
-  ) => axios.post("/api/search/multi-org", { query, requests, limit }, { timeout: 35000 }),
+  ) => http.post("/api/search/multi-org", { query, requests, limit }, { timeout: 35000 }),
   searchChannel: (q: any) => ax.post("/search/channelSearch", q),
   searchMusicdexSongs(query: string) {
     const searchBody = {
@@ -252,10 +360,11 @@ export const api = {
       )
       .then((res: any) => res.data?.responses?.[0]?.hits?.hits || []);
   },
+  // Shared: a navigation's wait, the list and a preload (see preloadChannel) ask for it at once.
   channelVideos: (
     id: string,
     { type = "videos", query = {} }: { type?: string; query?: Record<string, any> },
-  ) => ax.get(`/channels/${id}/${type}?${qs(query)}`),
+  ) => seededDedupGet(channelVideosPath(id, type, query)) as Promise<any>,
   login: (jwt: string | null, token: string, service: string) =>
     ax.post("/user/login", { token, service }, { headers: H(jwt) }),
   loginIsValid: (jwt: string | null) =>
@@ -359,18 +468,16 @@ export const api = {
   claimMchadMigrate: (jwt: string, Room: string, Pass: string) =>
     ax.post("/tlutil/migrate/claim", { Room, Pass }, { headers: H(jwt) }),
   relayBotLogin: (code: string, mode: any) =>
-    axios.post(`${MCHATX}/holodexproxybot/user`, { code, mode }),
+    http.post(`${MCHATX}/holodexproxybot/user`, { code, mode }),
   relayBotCheckBotPresence: (ids: string[]) =>
-    axios.post(`${MCHATX}/holodexproxybot/guild`, { ids }),
+    http.post(`${MCHATX}/holodexproxybot/guild`, { ids }),
   relayBotGetChannels: (guild: string) =>
-    axios.post(`${MCHATX}/holodexproxybot/channel`, { guild }),
+    http.post(`${MCHATX}/holodexproxybot/channel`, { guild }),
   relayBotGetSettingChannel: (channel: string) =>
-    axios.post(`${MCHATX}/holodexproxybot/data`, { channel }),
+    http.post(`${MCHATX}/holodexproxybot/data`, { channel }),
   relayBotSubmitData: (Address: string, SubChannel: any) =>
-    axios.post(`${MCHATX}/holodexproxybot/submit`, { Address, SubChannel }),
+    http.post(`${MCHATX}/holodexproxybot/submit`, { Address, SubChannel }),
   relayBotTrigger: (Address: string, mode: any, link: string, lang: string) =>
-    axios.post(`${MCHATX}/holodexproxybot/trigger`, { Address, mode, link, lang }),
+    http.post(`${MCHATX}/holodexproxybot/trigger`, { Address, mode, link, lang }),
   requestChannel: (obj: any) => ax.post("/reports/channel", obj),
 };
-
-export default api;

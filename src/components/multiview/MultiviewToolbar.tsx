@@ -9,17 +9,24 @@ import {
   MoreVertical,
   Share2,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useTranslations } from "next-intl";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMultiviewStore } from "@/lib/multiview-store";
 import { encodeLayout } from "@/lib/mv-utils";
+import { cn } from "@/lib/utils";
 
-type ToolbarButton = { icon: LucideIcon; tooltip: string; onClick: () => void; collapse?: boolean };
+// `collapseBelow`: from 600px wide, the window width below which the button moves into More.
+type ToolbarButton = {
+  icon: LucideIcon;
+  tooltip: string;
+  onClick: () => void;
+  collapseBelow?: 960 | 1264;
+};
 
 // Labels a toolbar icon button with a tooltip. `render` is the button, or a popover trigger
 // rendering one; `children` is its icon.
@@ -40,53 +47,13 @@ export function ToolbarTooltip({
   );
 }
 
-// Below 600px the live strip has a row of its own, so the button row has room to spare: this
-// measures how many more icon buttons fit beside the ones that always show (marked by not
-// carrying data-overflow). Wider, the strip shares the row and it returns null.
-function useSpareButtonSlots() {
-  const rowRef = useRef<HTMLDivElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
-  const [slots, setSlots] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const row = rowRef.current;
-    const actions = actionsRef.current;
-    if (!row || !actions) return;
-    const narrow = window.matchMedia("(max-width: 599.98px)");
-    const measure = () => {
-      if (!narrow.matches) return setSlots(null);
-      const rowGap = parseFloat(getComputedStyle(row).columnGap) || 0;
-      const gap = parseFloat(getComputedStyle(actions).columnGap) || 0;
-      const fixed = [...actions.children].filter(
-        (el): el is HTMLElement => el instanceof HTMLElement && !el.hasAttribute("data-overflow"),
-      );
-      const nav = row.firstElementChild as HTMLElement | null;
-      const room = row.clientWidth - (nav?.offsetWidth ?? 0) - rowGap;
-      const used = fixed.reduce((w, el) => w + el.offsetWidth + gap, 0);
-      const slot = (fixed.at(-1)?.offsetWidth ?? 32) + gap;
-      setSlots(Math.max(0, Math.floor((room - used + gap) / slot)));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    observer.observe(actions);
-    narrow.addEventListener("change", measure);
-    return () => {
-      observer.disconnect();
-      narrow.removeEventListener("change", measure);
-    };
-  }, []);
-  return { rowRef, actionsRef, slots };
-}
-
 export function MultiviewToolbar({
-  compact = false,
   buttons = [],
   onCollapse,
   children,
   left,
   extraButtons,
 }: {
-  compact?: boolean;
   buttons?: readonly ToolbarButton[];
   onCollapse?: () => void;
   children?: React.ReactNode;
@@ -99,15 +66,24 @@ export function MultiviewToolbar({
   const [collapsedMenuOpen, setCollapsedMenuOpen] = useState(false);
   const [navMenuOpen, setNavMenuOpen] = useState(false);
   const [doneCopy, setDoneCopy] = useState(false);
-  const { rowRef, actionsRef, slots } = useSpareButtonSlots();
-  // With room measured, the buttons take the spare slots in order and More (itself a slot) holds
-  // the rest; otherwise the page's collapse flags decide.
-  const collapseButtons =
-    slots === null
-      ? buttons.filter((button) => button.collapse)
-      : buttons.length <= slots
-        ? []
-        : buttons.slice(Math.max(slots - 1, 0));
+  // Which of the buttons show in the row is up to CSS, so the toolbar the server renders without
+  // knowing the width already shows the ones it will keep: from 600px wide, the buttons'
+  // breakpoints; below, where the buttons have a row of their own, the room they have (see the
+  // data-mv-* rules in globals.css). More holds the ones the row doesn't show, found as it opens.
+  const groupRef = useRef<HTMLDivElement>(null);
+  const [menuButtons, setMenuButtons] = useState<readonly ToolbarButton[]>([]);
+  const widestCollapse = Math.max(0, ...buttons.map((button) => button.collapseBelow ?? 0));
+  const openMoreMenu = (open: boolean) => {
+    if (open) {
+      const group = groupRef.current;
+      setMenuButtons(
+        buttons.filter(
+          (_, i) => !group?.querySelector(`[data-mv-slot="${i}"]`)?.getClientRects().length,
+        ),
+      );
+    }
+    setCollapsedMenuOpen(open);
+  };
   const exportURL = useMemo(() => {
     if (!shareDialog || typeof window === "undefined") return "";
     const layoutParam = `/${encodeURIComponent(encodeLayout({ layout: store.layout, contents: store.layoutContent, includeVideo: true }))}`;
@@ -137,7 +113,7 @@ export function MultiviewToolbar({
     <div className="relative z-20 border-b bg-background px-3">
       {/* Below 600px the left side (the live strip) takes a full row under the buttons, rather
           than the sliver they leave beside them. */}
-      <div ref={rowRef} className="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 py-1">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 py-1">
         <div className="shrink-0 self-center">
           <Popover open={navMenuOpen} onOpenChange={setNavMenuOpen}>
             <ToolbarTooltip
@@ -174,14 +150,15 @@ export function MultiviewToolbar({
         <div className="flex min-w-0 flex-1 items-center self-stretch max-[600px]:order-last max-[600px]:basis-full">
           {left || children}
         </div>
-        <div
-          ref={actionsRef}
-          className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 self-center"
-        >
+        {/* Below 600px the buttons fill the row beside the navigation menu. */}
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 self-center max-[600px]:flex-1">
           {extraButtons}
-          {buttons
-            .filter((button) => !collapseButtons.includes(button))
-            .map((button) => (
+          <div
+            ref={groupRef}
+            data-mv-overflow={buttons.length}
+            className="flex min-w-0 items-center justify-end gap-2 max-[600px]:flex-1"
+          >
+            {buttons.map((button, i) => (
               <ToolbarTooltip
                 key={button.tooltip}
                 label={button.tooltip}
@@ -192,14 +169,19 @@ export function MultiviewToolbar({
                     size="icon"
                     aria-label={button.tooltip}
                     onClick={button.onClick}
-                    data-overflow
+                    data-mv-slot={i}
+                    // From 600px; below, the room decides.
+                    className={cn(
+                      button.collapseBelow === 960 && "min-[600px]:max-[960px]:hidden",
+                      button.collapseBelow === 1264 && "min-[600px]:max-[1264px]:hidden",
+                    )}
                   />
                 }
               >
                 <button.icon />
               </ToolbarTooltip>
             ))}
-          {!compact ? (
+            {/* Only from 960px wide: the room below 600px is counted for the buttons and More. */}
             <Popover open={shareDialog} onOpenChange={setShareDialog}>
               <ToolbarTooltip
                 label={t("views.multiview.shareLayout")}
@@ -211,6 +193,7 @@ export function MultiviewToolbar({
                         variant="ghost"
                         size="icon"
                         aria-label={t("views.multiview.shareLayout")}
+                        className="max-[960px]:hidden"
                       />
                     }
                   />
@@ -235,42 +218,48 @@ export function MultiviewToolbar({
                 </div>
               </PopoverContent>
             </Popover>
-          ) : null}
-          {collapseButtons.length ? (
-            <Popover open={collapsedMenuOpen} onOpenChange={setCollapsedMenuOpen}>
-              <ToolbarTooltip
-                label={t("component.common.moreActions")}
-                render={
-                  <PopoverTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("component.common.moreActions")}
-                        data-overflow
-                      />
-                    }
-                  />
-                }
-              >
-                <MoreVertical />
-              </ToolbarTooltip>
-              <PopoverContent align="end" sideOffset={8} className="w-auto min-w-[15rem] p-2">
-                {collapseButtons.map((button) => (
-                  <Button
-                    key={button.tooltip}
-                    type="button"
-                    variant="ghost"
-                    onClick={() => handleCollapsedButton(button)}
-                  >
-                    <button.icon />
-                    <span>{button.tooltip}</span>
-                  </Button>
-                ))}
-              </PopoverContent>
-            </Popover>
-          ) : null}
+            {buttons.length ? (
+              <Popover open={collapsedMenuOpen} onOpenChange={openMoreMenu}>
+                <ToolbarTooltip
+                  label={t("component.common.moreActions")}
+                  render={
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("component.common.moreActions")}
+                          data-mv-more
+                          // From 600px, only while it holds a button.
+                          className={cn(
+                            widestCollapse === 0 && "min-[600px]:hidden",
+                            widestCollapse === 960 && "min-[960px]:hidden",
+                            widestCollapse === 1264 && "min-[1264px]:hidden",
+                          )}
+                        />
+                      }
+                    />
+                  }
+                >
+                  <MoreVertical />
+                </ToolbarTooltip>
+                <PopoverContent align="end" sideOffset={8} className="w-auto min-w-[15rem] p-2">
+                  {menuButtons.map((button) => (
+                    <Button
+                      key={button.tooltip}
+                      type="button"
+                      variant="ghost"
+                      onClick={() => handleCollapsedButton(button)}
+                    >
+                      <button.icon />
+                      <span>{button.tooltip}</span>
+                    </Button>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            ) : null}
+          </div>
           <ToolbarTooltip
             label={t("views.multiview.collapseToolbar")}
             render={

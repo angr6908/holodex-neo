@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";

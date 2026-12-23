@@ -72,7 +72,7 @@ function RelativeTimestampEditor({
         <div className="mt-1 text-center text-xs text-muted-foreground">
           {newVal === value
             ? formatDuration(value * 1000)
-            : `${(newVal - value) > 0 ? "+" : ""}${newVal - value}s`}
+            : `${newVal - value > 0 ? "+" : ""}${newVal - value}s`}
         </div>
       </div>
       <span className="float-right text-xs font-light opacity-0 group-hover:opacity-70">

@@ -33,8 +33,13 @@ import { openUserMenu, readJSON, writeJSON } from "@/lib/browser";
 import { ALL_VTUBERS_ORG, DEFAULT_ORG, TWITCH_VIDEO_URL_REGEX } from "@/lib/consts";
 import { makeVideoFilter } from "@/lib/filter-videos";
 import { formatOrgDisplayName, getVideoIDFromUrl, videoTemporalComparator } from "@/lib/functions";
+import { portalTargetRef } from "@/lib/hooks";
 import { useOptionalMultiviewStore } from "@/lib/multiview-store";
+import { useClock } from "@/lib/clock";
+import { liveCacheKey } from "@/lib/live-list";
+import { MULTIVIEW_LIVE_QUERY } from "@/lib/page-requests";
 import { useAppState } from "@/lib/store";
+import { useTick } from "@/lib/ticker";
 import { dayjs, formatDurationShort } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -251,6 +256,16 @@ function isRealOrgSelection(panel: any) {
   );
 }
 
+// How recent the home page's live list must be to open the bar with.
+const HOME_LIST_FRESH_MS = 60_000;
+
+// The orgs an org tab's live list is requested for.
+function liveTargetsFor(panel: any, selectedHomeOrgs: string[], currentOrgName?: string) {
+  if (panel?.name === "MultiOrg")
+    return orgNamesForSelection(panel, selectedHomeOrgs, currentOrgName);
+  return panel?.name === ALL_VTUBERS_ORG ? [ALL_VTUBERS_ORG] : [panel?.name || DEFAULT_ORG];
+}
+
 function orgNamesForSelection(panel: any, selectedHomeOrgs: string[], currentOrgName?: string) {
   if (panel?.name === ALL_VTUBERS_ORG) return [];
   if (panel?.name === "MultiOrg")
@@ -390,15 +405,16 @@ function filterSelectableLive(
 
 // The live bar shows what is live or starting within 2h (6h for the first few), minus the
 // videos already in the layout.
-function liveBarVideos(filteredLive: any[], activeVideos: any[]) {
+function liveBarVideos(filteredLive: any[], activeVideos: any[], now: number) {
   let count = 0;
+  const at = dayjs(now);
   return filteredLive
     .filter((item) => {
       count += 1;
       return (
         item.status === "live" ||
-        dayjs().isAfter(dayjs(item.start_scheduled).subtract(2, "h")) ||
-        (count < 8 && dayjs().isAfter(dayjs(item.start_scheduled).subtract(6, "h")))
+        at.isAfter(dayjs(item.start_scheduled).subtract(2, "h")) ||
+        (count < 8 && at.isAfter(dayjs(item.start_scheduled).subtract(6, "h")))
       );
     })
     .filter(
@@ -421,13 +437,11 @@ function dedupeByIdOrLink(videos: any[]) {
   return merged;
 }
 
+// The time the bar's times are shown for, turning each minute. Until the first turn it's the
+// page's clock, which is the server's while the page hydrates, so the text matches its HTML.
 function useMinuteTick() {
-  const [tick, setTick] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setTick(Date.now()), 60000);
-    return () => clearInterval(id);
-  }, []);
-  return tick;
+  const clock = useClock();
+  return useTick(60_000) ?? clock.now();
 }
 
 // The selected tab (org, MultiOrg, Favorites, Playlist or a URL form). It follows changes to
@@ -467,14 +481,36 @@ function useSelectionLive({
   isActive,
   selectedOrg,
   selectedHomeOrgs,
+  initialLive,
 }: {
   isActive: boolean;
   selectedOrg: any;
   selectedHomeOrgs: string[];
+  initialLive?: any[];
 }) {
   const app = useAppState();
-  const [live, setLive] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  // A list to open with: the server's, or the home page's, if this page loaded it (not a saved
+  // one) for the same orgs a moment ago; the bar's request asks for the same videos. Either is
+  // refreshed quietly.
+  const [startLive] = useState(() => {
+    if (!isActive) return undefined;
+    if (initialLive) return initialLive;
+    const targets = liveTargetsFor(selectedOrg, selectedHomeOrgs, app.currentOrg?.name);
+    const homeFresh =
+      (app.homeLiveSource === "fetched" || app.homeLiveSource === "server") &&
+      app.homeLive.length > 0 &&
+      Date.now() - app.homeLastLiveUpdate < HOME_LIST_FRESH_MS &&
+      app.homeLiveCacheKey === liveCacheKey(targets);
+    return homeFresh ? app.homeLive : undefined;
+  });
+  const [live, setLive] = useState<any[]>(() =>
+    startLive ? dedupeByIdOrLink(startLive).sort(videoTemporalComparator) : [],
+  );
+  // The selection starts on an org tab, which loads as soon as it mounts: starting out loading
+  // puts the placeholders in the server-rendered page, rather than popping in once it hydrates.
+  const [isLoading, setIsLoading] = useState(isActive && !startLive);
+  // While mounting with a list to show, the loads refresh it without the loading state.
+  const mountQuiet = useRef(!!startLive);
   // Only read by handlers (to retry a failed load), so it doesn't need to re-render.
   const hasError = useRef(false);
   const loadRequestId = useRef(0);
@@ -482,7 +518,12 @@ function useSelectionLive({
   const selectedHomeOrgsKey = selectedHomeOrgs.join("|");
   const currentOrgName: string | undefined = app.currentOrg?.name;
 
-  function track(requestId: number, request: Promise<any[]>, toList: (data: any[]) => any[]) {
+  function track(
+    requestId: number,
+    request: Promise<any[]>,
+    toList: (data: any[]) => any[],
+    quiet = false,
+  ) {
     request
       .then((data: any[]) => {
         if (requestId !== loadRequestId.current) return;
@@ -494,11 +535,11 @@ function useSelectionLive({
         hasError.current = true;
       })
       .finally(() => {
-        if (requestId === loadRequestId.current) setIsLoading(false);
+        if (requestId === loadRequestId.current && !quiet) setIsLoading(false);
       });
   }
 
-  function loadSelection(panel = selectedOrg) {
+  function loadSelection(panel = selectedOrg, quiet = false) {
     if (!isActive) return;
     const requestId = ++loadRequestId.current;
     hasError.current = false;
@@ -523,22 +564,16 @@ function useSelectionLive({
       setIsLoading(false);
       return;
     }
-    setIsLoading(true);
-    const names = orgNamesForSelection(panel, selectedHomeOrgs, currentOrgName);
-    const targets =
-      panel?.name === "MultiOrg"
-        ? names
-        : panel?.name === ALL_VTUBERS_ORG
-          ? [ALL_VTUBERS_ORG]
-          : [panel?.name || DEFAULT_ORG];
+    if (!quiet) setIsLoading(true);
     track(
       requestId,
-      api.allLive(targets, { type: "placeholder,stream", include: "mentions,channels" }),
+      api.allLive(liveTargetsFor(panel, selectedHomeOrgs, currentOrgName), MULTIVIEW_LIVE_QUERY),
       (videos) => dedupeByIdOrLink(videos).sort(videoTemporalComparator),
+      quiet,
     );
   }
 
-  const reloadSelection = useEffectEvent(() => loadSelection());
+  const reloadSelection = useEffectEvent(() => loadSelection(selectedOrg, mountQuiet.current));
   // The poll restarts whenever the selection or login changes, so a reload never lands right
   // after a fresh load.
   useEffect(() => {
@@ -557,6 +592,10 @@ function useSelectionLive({
   useEffect(() => {
     if (app.visibilityState === "visible") reloadSelection();
   }, [app.visibilityState]);
+  // After the mount's loads (effects run in order).
+  useEffect(() => {
+    mountQuiet.current = false;
+  }, []);
 
   return {
     live,
@@ -686,7 +725,11 @@ function LiveArchiveToggle({
           {t("views.home.recentVideoToggles.official")}
         </ToggleGroupItem>
       </ToggleGroup>
-      <div id="date-selector-multiview" className="ml-auto" />
+      <div
+        id="date-selector-multiview"
+        ref={portalTargetRef("date-selector-multiview")}
+        className="ml-auto"
+      />
     </div>
   );
 }
@@ -730,7 +773,7 @@ function SelectorVideoLists({
     <>
       <LiveArchiveToggle tab={tab} onTabChange={onTabChange} />
       {isLoading && filteredLive.length === 0 ? (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-2 show-after-wait">
           {[1, 2, 3, 4, 5, 6].map((n) => (
             <Skeleton key={n} className="h-28 rounded-lg" />
           ))}
@@ -848,7 +891,9 @@ function LiveBar({
   return (
     <div className="min-w-0 flex-1 overflow-visible" onWheel={scrollHandler}>
       {isLoading && videos.length === 0 ? (
-        <div className="flex items-center gap-2 px-1">
+        // Placeholders only for a wait of 300ms or more: the list usually comes sooner (the
+        // server starts its request with the page).
+        <div className="flex items-center gap-2 px-1 show-after-wait">
           {[1, 2, 3, 4, 5, 6].map((n) => (
             <Skeleton
               key={n}
@@ -1088,6 +1133,7 @@ export function VideoSelector({
   hideUrlInput = false,
   hideMissing,
   activeVideos: activeVideosOverride,
+  initialLive,
   onVideoClicked,
 }: {
   horizontal?: boolean;
@@ -1099,6 +1145,8 @@ export function VideoSelector({
   hidePlaylist?: boolean;
   hideUrlInput?: boolean;
   hideMissing?: boolean;
+  // The live list to open with, if the server had it (see app/multiview/page.tsx).
+  initialLive?: any[];
   activeVideos?: any[];
   onVideoClicked?: (video: any) => void;
 }) {
@@ -1138,6 +1186,7 @@ export function VideoSelector({
     isActive,
     selectedOrg,
     selectedHomeOrgs,
+    initialLive,
   });
   const baseFilteredLive = useMemo(
     () => filterSelectableLive(live, app, { selectedOrg, selectedOrgNames, hideMissing }),
@@ -1145,7 +1194,7 @@ export function VideoSelector({
   );
   const topFilteredLive = useMemo(
     // `tick` re-evaluates the time window every minute.
-    () => liveBarVideos(baseFilteredLive, activeVideos),
+    () => liveBarVideos(baseFilteredLive, activeVideos, tick),
     [baseFilteredLive, activeVideos, tick],
   );
 

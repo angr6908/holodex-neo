@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-
+import { OrgLink } from "@/components/common/OrgLink";
 import { ChannelSocials } from "@/components/channel/ChannelSocials";
 import { Button } from "@/components/ui/button";
 import { buildSearchUrl, formatCount } from "@/lib/functions";
@@ -11,6 +11,7 @@ import * as icons from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { channelDisplayName, channelGroup } from "@/lib/video-format";
+import { channelIntent } from "@/lib/channel-requests";
 
 // "@handle · Org / Group", each part only when present.
 function ChannelHandleLine({
@@ -23,7 +24,6 @@ function ChannelHandleLine({
   org?: string;
 }) {
   if (!handle && !orgText) return null;
-  const orgQS = new URLSearchParams({ org: org || "" }).toString();
   return (
     <div className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
       {handle ? (
@@ -38,12 +38,12 @@ function ChannelHandleLine({
       ) : null}
       {handle && orgText ? <span>·</span> : null}
       {orgText ? (
-        <Link
-          href={`/?${orgQS}`}
+        <OrgLink
+          org={org || ""}
           className="text-muted-foreground no-underline hover:text-foreground"
         >
           {orgText}
-        </Link>
+        </OrgLink>
       ) : null}
     </div>
   );
@@ -84,7 +84,14 @@ function ChannelCountsLine({
   );
 }
 
-function ChannelTopTopics({ channel }: { channel: Record<string, any> }) {
+// A channel's top three topics; each one searches the channel's videos on that topic.
+export function ChannelTopTopics({
+  channel,
+  className = "",
+}: {
+  channel: Record<string, any>;
+  className?: string;
+}) {
   const router = useRouter();
   async function searchTopic(topicId: string) {
     router.push(
@@ -96,7 +103,7 @@ function ChannelTopTopics({ channel }: { channel: Record<string, any> }) {
   }
   if (!channel.top_topics?.length) return null;
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-1">
+    <div className={cn("flex flex-wrap items-center gap-1", className)}>
       {channel.top_topics.slice(0, 3).map((topic: string) => (
         <Button
           key={topic}
@@ -156,6 +163,7 @@ export function ChannelInfo({
     <div className={cn("flex min-w-0 flex-1 flex-col gap-0.5", className)}>
       <Link
         href={`/channel/${channel.id}`}
+        {...channelIntent(channel.id)}
         className="flex min-w-0 items-center gap-1.5 text-[15px] font-medium text-foreground no-underline hover:underline"
       >
         {channel.inactive ? (
@@ -173,7 +181,7 @@ export function ChannelInfo({
         subscriberCount={noSubscriberCount ? null : subscriberCount}
         includeVideoCount={includeVideoCount}
       />
-      <ChannelTopTopics channel={channel} />
+      <ChannelTopTopics channel={channel} className="mt-1" />
 
       {includeSocials ? <ChannelSocials channel={channel} className="mt-1" /> : null}
       {children}

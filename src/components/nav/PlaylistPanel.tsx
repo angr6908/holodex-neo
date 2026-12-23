@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 import { dayjs } from "@/lib/time";
+import { preloadWatchVideo } from "@/lib/watch-preload";
 import { cn } from "@/lib/utils";
 
 function playlistDisplayName(active: any, unnamed: string) {
@@ -195,6 +196,10 @@ function PlaylistItems({ onNavigate }: { onNavigate: () => void }) {
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [dragPos, setDragPos] = useState<"above" | "below">("below");
   const playlistId = app.playlistActive?.id || "local";
+  // Pressing a video's link starts its watch page's requests, as pressing a card does.
+  const openingVideo = (video: any) => (event: React.PointerEvent) => {
+    if (event.button === 0) preloadWatchVideo(video, app.settings.clipLangs.join(","));
+  };
 
   function pointerDown(idx: number, e: React.PointerEvent<HTMLElement>) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
@@ -297,6 +302,7 @@ function PlaylistItems({ onNavigate }: { onNavigate: () => void }) {
             <Link
               href={`/watch/${v.id}?playlist=${playlistId}`}
               className="relative shrink-0 overflow-hidden rounded-md"
+              onPointerDown={openingVideo(v)}
               onClick={onNavigate}
             >
               <img
@@ -310,6 +316,7 @@ function PlaylistItems({ onNavigate }: { onNavigate: () => void }) {
               <Link
                 href={`/watch/${v.id}?playlist=${playlistId}`}
                 className="line-clamp-2 text-xs font-medium leading-snug text-foreground hover:underline"
+                onPointerDown={openingVideo(v)}
                 onClick={onNavigate}
               >
                 {v.title || v.id}

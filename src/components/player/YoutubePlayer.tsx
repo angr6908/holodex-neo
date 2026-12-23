@@ -4,6 +4,7 @@ import {
   forwardRef,
   useEffect,
   useEffectEvent,
+  useId,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -12,8 +13,6 @@ import {
 import youtubePlayer from "youtube-player";
 import type { Options, YouTubePlayer as YTPlayer } from "youtube-player/dist/types";
 import { loadYoutubeIframeApi } from "@/lib/youtube-iframe-api";
-
-let pid = 0;
 
 export type YoutubePlayerHandle = {
   getCurrentTime: () => Promise<number> | number;
@@ -74,6 +73,16 @@ function listen(player: EmitterPlayer, eventType: string, listener: (event: any)
 
 const NO_PLAYER_VARS: Record<string, any> = {};
 
+// The player's frame, as the IFrame API would make it, with the API enabled (enablejsapi) so the
+// API can take it over. No `origin`: the server can't know the page's, and the API works without.
+function embedSrc(videoId: string, playerVars: Record<string, unknown>) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(playerVars))
+    if (value != null) query.set(key, String(value));
+  query.set("enablejsapi", "1");
+  return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${query}`;
+}
+
 const UNSTARTED = -1;
 const ENDED = 0;
 const PLAYING = 1;
@@ -110,10 +119,8 @@ export const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>
     },
     ref,
   ) {
-    const [elementId] = useState(() => {
-      pid += 1;
-      return `youtube-player-${pid}`;
-    });
+    // The same on the server and in the browser, so the player finds the element the server sent.
+    const elementId = `youtube-player${useId()}`;
     const playerRef = useRef<any>(null);
     const readyRef = useRef(false);
     const retryForMengenRef = useRef(false);
@@ -132,6 +139,11 @@ export const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>
         }) as Options["playerVars"],
       [lang, start, autoplay, playerVarsKey],
     );
+    // The frame is rendered with the page, so the video loads while the page's scripts load and
+    // hydrate, not after them and the IFrame API's script; the API then takes the frame over
+    // without loading it again. Its first video only: later ones are loaded through the API, as a
+    // new src would reload the frame.
+    const [src] = useState(() => embedSrc(videoId, vars as Record<string, unknown>));
 
     const handle: YoutubePlayerHandle = useMemo(
       () => ({
@@ -199,6 +211,11 @@ export const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>
       else player.unMute();
       retryForMengenRef.current = false;
       onReady?.(handle);
+      // The frame plays from when it loads, which can be before the API took it over: pass on the
+      // state it is in, as the change to it came before anyone listened.
+      void Promise.resolve(player.getPlayerState()).then((state) => {
+        if (state !== UNSTARTED) handleStateChange({ data: state });
+      });
     });
     const handleStateChange = useEffectEvent((event: any) => {
       const handlers: Record<number, ((t: unknown) => void) | undefined> = {
@@ -278,7 +295,16 @@ export const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>
 
     return (
       <div className={className || undefined}>
-        <div id={elementId} />
+        <iframe
+          id={elementId}
+          src={src}
+          title="YouTube video player"
+          width={width}
+          height={height}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
       </div>
     );
   },

@@ -4,7 +4,6 @@
       "title": "Content load failed peko",
       "textBeforeTwitter": "Could not load content. Check peko ",
       "textAfterTwitter": " or report this via peko ",
-      "aboutPage": "About page peko",
       "afterAboutPageHyperlink": ".",
       "refresh": "Refresh peko",
       "hardRefreshTip": "Tip: Hard Refresh/Clear Cache: peko"
@@ -41,17 +40,13 @@
       "settings": "Settei",
       "login": "Rogu inn",
       "logout": "Rogu auto",
-      "MugenClips": "MugenClips peko<sup>beta peko</sup>",
-      "accountSettings": "Accounto settei",
       "music": "Musikku",
       "multiview": "MaruchiView",
-      "points": "pointo",
       "playlist": "Purei list"
     },
     "videoCard": {
       "clips": "{n} Kirinuki",
       "watching": "{arg0} nin miteru",
-      "liveNow": "Raibu Now",
       "openInNewTab": "hiraku in New Tab peko",
       "edit": "Editto",
       "copiedToClipboard": "Link copied to clipboard peko.",
@@ -82,9 +77,6 @@
       "showMore": "MOTTO"
     },
     "watch": {
-      "streamingFor": "Raibu for {arg0}",
-      "nextUpInMugen": "NEXT!!",
-      "loadingVideo": "Loading bideo peko",
       "Comments": {
         "title": "komments",
         "all": "ALL"
@@ -157,34 +149,7 @@
       "older": "more old"
     },
     "music": {
-      "clearPlaylist": "cliar",
-      "trendingForOrg": "Torendingu fowa {arg0}"
-    },
-    "channelMusic": {
-      "recentSongsHeader": "New Songu",
-      "weeklyTopPlaysHeader": "Weekly Top Plays peko",
-      "trending": "Torendingu"
-    },
-    "songList": {
-      "songTitle": "Taitoru",
-      "songCoveredBy": "Covered by peko",
-      "songDuration": "Dureision",
-      "sangOnTime": "Sang on peko"
-    },
-    "orgMusic": {
-      "monthlyTopForOrg": "Monthly Top Plays for peko {arg0}",
-      "weeklyTopForOrg": "Weekly Top Plays for peko {arg0}"
-    },
-    "installPrompt": {
-      "title": "Install Holodex peko",
-      "callToAction": "Watching bideos on Holodex works best when added to home screen peko",
-      "notNowBtn": "NO NOW!!!",
-      "installBtn": "Instol",
-      "iOS": {
-        "popup": "iOS ni holodex instol",
-        "afterExportIcon": "then 'Add to Home Screen peko",
-        "beforeExportIcon": "tappu"
-      }
+      "clearPlaylist": "cliar"
     },
     "media": {
       "remove": "rimubu",
@@ -192,7 +157,6 @@
       "clickSearchableTimestamp": "Select timestamp or search term peko"
     },
     "comment": {
-      "close": "Peklose",
       "readMore": "read moar"
     },
     "reportDialog": {
@@ -202,7 +166,6 @@
       "success": "Send repolt thanks you!!!",
       "consider": "Maybe use firutaa and throw away this repolt peko.",
       "reasons": {
-        "0": "Bideo taggu machigai peko",
         "1": "Abunai low quality / misurido content peko",
         "2": "Org no derivative guideline yabai or dame peko",
         "3": "ader",
@@ -223,15 +186,8 @@
       "specificChannelWarningTitle": "Note: dislike or disagree dake de report shinai de peko.",
       "topicUnsetPlaceholder": "New topic suggest peko (empty de unset)"
     },
-    "thirdpartycookie": {
-      "explanation": "Because of how your internet browser works, some browsers with strict peko <b>Third Party Cookie peko</b> policies, or those blocking peko <kbd>YouTube.com peko</kbd> cookies may find it difficult to log into / use Youtube chat peko. <br /><br /> You can fix this by whitelisting peko <kbd>Youtube.com peko</kbd> in Third Party Cookie blockers, or decreasing your cookie security / privacy level for peko <kbd>Holodex.net peko</kbd>. <br /><br /> We included some websites that provide more information on how to do this peko.",
-      "dialogTitle": "holodex in youtube chatto",
-      "alertText": "Your browser privacy settei is making it impossible to log-in to Youtube chat. Click here for more info peko",
-      "neverShowAgain": "Never Show Alert Again peko"
-    },
     "playlist": {
       "menu": {
-        "export-playlist": "eksport playrisut",
         "new-playlist": "new pleylist",
         "rename-playlist": "name change",
         "reset-unsaved": "risett this",
@@ -243,16 +199,6 @@
       "video-count": "{count} bideos peko",
       "next-video": "Next bideo peko",
       "error-loading": "Error loading playlist, does it exist peko?"
-    },
-    "placeholderVideo": {
-      "discordCredit": "Event data provided by peko {arg0} from: peko {arg1}",
-      "datasourceCredit": "Event data fetched from peko {arg0} datasource peko.",
-      "botCredit": "Event data provided via peko {arg0} datasource, created by peko {arg1}.",
-      "streamPageBtn": "Stream Pej",
-      "eventPageBtn": "Event Page peko",
-      "scheduledEvent": "Scheduled peko",
-      "editorCredit": "Event setup by Holodex editor peko {arg0}.",
-      "creditTitleText": "CREJITTZ:"
     },
     "calendar": {
       "liveCalendar": "Live calendar peko (iCal)",
@@ -381,10 +327,8 @@
     },
     "home": {
       "liveOrUpcomingHeading": "Live / Future",
-      "recentVideosHeading": "saikin no video",
       "noStreams": "No live or upcoming raibus at the moment peko",
       "recentVideoToggles": {
-        "all": "all",
         "official": "Arcaib",
         "subber": "kirinuki"
       },
@@ -394,14 +338,12 @@
         "sortBy": "Sort by peko",
         "viewers": "Viewers peko",
         "latest": "motto new",
-        "uploadedBefore": "Uploaded before peko",
         "pickDate": "Pick a date peko",
         "clipLanguages": "Kirinuki languages peko",
         "displayMode": "Display mode peko",
         "list": "List peko",
         "denseList": "Dense list peko"
-      },
-      "apiError": "Could not load bideos peko."
+      }
     },
     "library": {
       "savedVideosTitle": "Saved bideos peko",
@@ -442,56 +384,27 @@
         "official": "Raibus peko",
         "clip": "Kirinukis peko"
       },
-      "unsupportedQuery": "Currently searching kirinukis by peko <kbd>Topic peko</kbd> and peko <kbd>Organization peko</kbd> is not supported. No peko <b>kirinukis peko</b> will show up peko.",
       "sortByLabel": "Sort by peko",
       "typeDropdownLabel": "Content type peko",
       "searching": "Searching.. peko.",
-      "useSearchBar": "Use the sagasu bar to find raibus, kirinukis, or channerus peko.",
-      "sortBy": "Sort by peko"
+      "useSearchBar": "Use the sagasu bar to find raibus, kirinukis, or channerus peko."
     },
     "settings": {
-      "title": "Settei",
       "darkModeLabel": "Yami modo",
-      "darkModeMsg": "Raito mode or Yami modo",
       "redirectModeLabel": "hiraku on YouTube peko",
       "openOnHolodexLabel": "hiraku on Holodex peko",
-      "redirectModeMsg": "Clicking on bideo thumbnails will hiraku it in YouTube, clicking the bideo title will hiraku on Holodex peko",
       "useEnglishNameLabel": "Engish nemu use",
-      "useEnglishNameMsg": "VTuber chaneru use Engish nemu",
-      "hideVideoThumbnailsLabel": "Samune no show",
-      "hideVideoThumbnailsMsg": "Video samune no show, so smartphone load time short, no long scroll",
-      "pushNotificationLabel": "Push Notifications (Coming Soon) peko",
-      "pushNotificationMsg": "Enable push notification for favorited channerus peko",
-      "autoplayVideoLabel": "Video play auto",
-      "autoplayVideoMsg": "Enable automatic playback of bideos peko",
       "scrollModeLabel": "Scroll Mode peko",
-      "scrollModeMsg": "Use scroll/tap to turn pages peko",
-      "resetAllSettings": "Reset All settei/Data peko",
-      "resetAllSettingsWarning": "You will lose all data. Continue peko?",
-      "clipLanguageSelection": "See kirinukis in these Languages: peko",
       "tlLanguageSelection": "See live-chat TL in these languages peko",
       "defaultPage": "Default Page peko",
-      "defaultPageMsg": "hiraku this page by default when visiting holodex.net, or clicking on the logo top left peko.",
-      "videoFeedSettings": "bideo Feed settei peko",
-      "siteNavigationSettings": "Site/Navigation peko",
       "languageSettings": "Ranguige",
       "gridSizeLabel": "Grid Size peko",
-      "gridSizeMsg": "Change thumbnail/bideo grid size on Home/suki page peko",
       "gridSize": {
         "0": "Big",
         "1": "Not big, not small",
         "2": "Small peko"
       },
-      "hideCollabStreamsLabel": "Corabo stream no show",
-      "hideCollabStreamsMsg": "Hide collab raibus from your suki feed peko",
-      "hidePlaceholderStreams": "Hide Placeholder raibus peko",
-      "hidePlaceholderStreamsMsg": "Hide scheduled placeholder entries that do not yet have a playable raibu page peko",
-      "hideMissingStreams": "Hide Missing raibus peko",
-      "hideMissingStreamsMsg": "Hide bideos that are unavailable or missing required Holodex metadata peko",
-      "ignoredTopicsLabel": "No see",
-      "ignoredTopicsMsg": "Hide bideos with these topics from the Home and suki pages peko",
       "theme": "Tema",
-      "moreSettings": "More settei peko",
       "systemOptions": "System Options peko",
       "followSystemThemeLabel": "Follow System Theme peko",
       "languageOverrideActive": "Language override is active for peko {language}. Click to clear it peko.",
@@ -499,7 +412,6 @@
         "blockedTopics": "No see",
         "blockedTopicsDescription": "Hide bideos with these topics from the Home and suki pages peko",
         "searchTopics": "sagasu topics peko",
-        "clearBlockedTopics": "Clear blocked topics peko",
         "hideStreams": "Hide raibus peko",
         "collab": "Collab peko",
         "placeholder": "Placeholder peko",
@@ -508,19 +420,11 @@
       "defaultTheme": "Default peko"
     },
     "app": {
-      "update_available": "UPDATE OK",
-      "update_btn": "Update peko",
       "close_btn": "Peklose",
-      "check_about_page": "Visit the About page to see new changes peko",
-      "nowSupportsMultiOrg": "Tip: You can change the organization here peko!",
       "loginCallToAction": "Login shite feibaritto set peko."
-    },
-    "about": {
-      "add_my_channel": "channeru Request peko"
     },
     "watch": {
       "theaterMode": "Theater Mode (alt + t) peko",
-      "mentionIconLabel": "MENTIONS peko",
       "chat": {
         "loading": "CHATTO ROODO NOW...",
         "hideTLBtn": "NO TL",
@@ -528,7 +432,6 @@
         "TLSettingsTitle": "TL settei",
         "showSubtitle": "Show Subtitle peko",
         "expandTL": "Expand TLdex peko",
-        "tlStart": "Start of Messages peko",
         "StickBottomSettingLabel": "Stick Bottom peko",
         "StickBottomSettingsDesc": "TL box placed below Youtube Chat peko",
         "showVerifiedMessages": "Show verified messages peko",
@@ -537,15 +440,9 @@
         "showLocalTime": "Show Local Times peko",
         "tlFontSize": "Font size",
         "tlWindowSize": "TL Box Size (%), leave as 0% for automatic peko",
-        "retryBtn": "Try agen",
         "status": {
-          "reconnecting": "Conectting agen...",
-          "reconnectFailed": "Conect is fail",
-          "notLive": "Strim still not start. Can comment 15 miniut befor stream start",
-          "connectedToChat": "Is conect",
-          "disconnectedToChat": "connect down"
+          "notLive": "Strim still not start. Can comment 15 miniut befor stream start"
         },
-        "archiveNeedExtension": "Archive chat does not work without the peko {arg0} extension or other third party extensions peko.",
         "hideSpoiler": "Hide Spoiler peko",
         "archiveNeedExtensionAfter": " to view archived TL chat peko.",
         "archiveNeedExtensionBefore": "Install the browser extension peko",
@@ -568,7 +465,6 @@
         "headerEnd": "End peko",
         "headerText": "Text peko",
         "cancelBtn": "No no no",
-        "okBtn": "Ok peko",
         "notifTextErr": "UNABLE TO PARSE THE FILE (FILE CORRUPTED?) peko",
         "notifTextParsing": "Parsing file.. peko.",
         "notifTextErrExt": "Unrecognized file extension peko.",
@@ -578,9 +474,7 @@
     },
     "favorites": {
       "promptForAction": "Create a list of suki vtubers and see their latest kirinukis and lives on this page peko.",
-      "manageFavorites": "feibaritt manegi",
-      "close": "Peklose",
-      "showall": "all show"
+      "manageFavorites": "feibaritt manegi"
     },
     "editor": {
       "needlogin": "You'll need to login to make edits to Holodex bideo and song metadata peko.",
@@ -607,34 +501,22 @@
       "apikeyMsg": "You can use API key to query Holodex API programmatically. Only one key per account. After getting a new key, the old key will expire within 0-24 hours peko.",
       "apikeyNew": "NEW API GIVE ME!!!!!!!",
       "ownedYtChannel": "Owned Youtube channeru peko",
-      "futureYtcOwnerMessage": "In the future, we plan on providing more services to channeru owners like editing metadata for their\n                    own bideos peko.",
       "linkAcc": "anoder accaunt link",
       "apikeyResetConfirm1": "Are you sure you want to reset your API Key peko?",
       "apikeyResetConfirm2": "The old API key will have 0-24 hours before expiring. Really reset peko?",
       "apikeyResetNvm": "Something happund?",
       "with": {
         "0": "Googooru de login peko",
-        "1": "Disucodo de login peko",
-        "2": "Twitter de login peko"
+        "1": "Disucodo de login peko"
       },
       "twitterMsg": {
-        "0": "Due to Twitter API policy change, Twitter Login is likely to no longer work after Feb 9th peko.",
-        "1": "You are only using Twitter Login at the moment. We strongly recommend linking a different login method now to prevent lockout. (on different devices or after a browser wipe) peko.",
-        "2": "If you are failing to log into Holodex user via Twitter account (and have not bound any other login methods), please contact us on Twitter DMs or Discord for support peko."
-      },
-      "username": "Username peko",
-      "usernameBtn": {
-        "0": "Henko peko",
-        "1": "Yes",
-        "2": "Save peko"
+        "0": "Due to Twitter API policy change, Twitter Login is likely to no longer work after Feb 9th peko."
       },
       "loggingIn": "Logging in.. peko."
     },
     "multiview": {
       "confirmOverwrite": "Overwrite current layout peko?",
       "confirmOverwriteYes": "Yes",
-      "permalink": "paamarink",
-      "presets": "purisettz",
       "addframe": "waku add",
       "muteAll": "Urusai ne",
       "unmuteAll": "No Urusai",
@@ -645,13 +527,8 @@
       "muteOthersDetail": "Mute all but one raibu peko",
       "archiveSync": "Archive Sync peko",
       "preset": {
-        "shareOnDiscord": "Have a cool layout to share? Use the share button and let us know on our peko <a href=\"https://discord.gg/jctkgHBt4b\">Discord server peko</a>!",
-        "custom": "my laiauto",
-        "toggleAutoLayout": "Toggle use layout in auto peko",
         "remove": "Deret",
-        "desktop": "Pasokon",
         "mobile": "Mobair",
-        "autoLayout": "AutoLeiauto",
         "noPresets": "No presets available peko"
       },
       "presetEditor": {
@@ -673,9 +550,7 @@
       "fullScreen": "Fullscreen peko",
       "mediaControls": "Media Controls peko",
       "mediaControlsEmpty": "bideos being played will appear here peko",
-      "editAutoLayout": "Oto reiouto ejito",
       "changeLayout": "Reiouto change",
-      "done": "Ogey",
       "reorderLayout": "Reorder Layout peko",
       "reorderLayoutDetail": "Drag and drop icons to the desired position peko",
       "sync": {
@@ -691,14 +566,8 @@
       "openNavigation": "hiraku navigation peko",
       "shareLayout": "Share layout peko"
     },
-    "mugen": {
-      "welcome": "Welcome to MugenClips! Everyone on this page is seeing the same randomly selected English Hololive kirinuki. Watch along and chat with Hololive fans from across the world. If you skip ahead and want to be re-sync'd with everyone, please refresh the page peko."
-    },
     "playlist": {
       "playlist-is-modified": "NO SAVE",
-      "item-last-updated": "Last Updated: peko",
-      "login-prompt": "Login to save playlists and have more than one playlist peko",
-      "new-playlist-btn-label": "Motto new pleylisto",
       "page-heading": "Omae no pleylisto:",
       "page-instruction": "Click a playlist to set it as active peko.",
       "change-loss-warning": "You will lose unsaved changes. Continue peko?"
@@ -734,7 +603,6 @@
     },
     "tlClient": {
       "menu": {
-        "title": "Menu peko",
         "setting": "TLDex Room settei peko",
         "loadVideo": "Show bideo peko",
         "unloadVideo": "Hide bideo peko",
@@ -745,8 +613,6 @@
         "enterBtn": "Enter peko",
         "prefix": "Prefix peko",
         "suffix": "Suffix peko",
-        "fontColour": "Font Colour peko",
-        "outlineColour": "Outline Colour peko",
         "localPrefix": "Language Tag in Chat peko",
         "addProfile": "Add Profile peko",
         "removeProfile": "Remove Profile peko",
@@ -773,7 +639,6 @@
         "inputLabel": "raibu Link peko"
       },
       "unloadChatTitle": "Unload ALL active chat peko?",
-      "pangram": "The quick brown fox jumps over the lazy dog peko",
       "cancelBtn": "No no no",
       "okBtn": "Ok peko",
       "shortcuts": {
@@ -792,7 +657,6 @@
         "clearAll": "kesu Script peko",
         "exportFile": "Export File peko",
         "importFile": "Import File peko",
-        "editorMode": "Editor Mode peko",
         "changeCustomLink": "Change custom link peko",
         "timeShift": "Time shift peko"
       },
@@ -802,22 +666,11 @@
         "headerProfile": "Profile peko",
         "headerText": "Text peko",
         "setAsStart": "Set as start peko",
-        "shiftCurrentTime": "Shift to current time peko",
         "deleteEntry": "kesu entry peko"
-      },
-      "loadVideoPanel": {
-        "title": "Load bideo peko",
-        "inputLabel": "raibu Link peko"
       },
       "setStartTitle": "Set selected entry as start, all the previous entries will be deleted peko.",
       "importFile": {
         "overwriteBtn": "Overwrite peko"
-      },
-      "editorModePanel": {
-        "activateMode": "Activate Editor Mode peko",
-        "deactivateMode": "Deactivate Editor Mode peko",
-        "roleWarning": "You don't have enough privilege peko",
-        "filterTranslator": "Filter translator peko"
       },
       "timeShift": {
         "offset": "Offset peko",
@@ -900,47 +753,29 @@
         "help": "HERUPU"
       },
       "itunesLookupPlaceholder": "(Optional) Lookup on iTunes peko",
-      "moveRight2s": "Move right 2s peko",
-      "testEnd": "Test listen starting at 3 seconds before the end peko.",
       "setToCurrentTime": "Set to current time ( peko{arg0})",
-      "moveLeft2s": "Move left 2s peko",
       "trackNameInput": "Music namae",
       "originalArtistInput": "Originaru Artist",
-      "testStart": "Test the start peko",
-      "startInput": "Staato",
-      "endInput": "Duration in seconds: (end @ peko {arg0})",
       "inheritItunesMusic": "Set Duration via iTunes: peko {arg0}",
       "listenOnAppleMusic": "Listen on Apple Music peko",
       "pickItunesResult": "Pick either iTunes result peko",
       "playFromHere": "Play from here peko",
       "timestampEditorHint": "Use relative timestamps to line music up with the bideo peko.",
       "exportSummary": "{entries} entries peko, {profiles} profiles peko"
-    },
-    "exitMode": "Exit Edit Mode peko",
-    "enterMode": "Edit bideo peko"
+    }
   },
   "about": {
-    "quicklinks": "Quick Links peko",
-    "discordBtn": "Holodex Discord peko",
     "faq": {
-      "title": "F●Q!!!",
       "ytchatHeader": "My Youtube Chat is not logged in peko!",
       "ytchatContent": "Please disable the browser security feature known as 3rd Party Cookies blocking, or whitelist this website and youtube.com to allow 3rd Party Cookies peko.",
       "ytchatFirefox": "Firefox instructions, other browsers may be similar peko.",
       "autoplayHeader": "AutoPlay not wolk!",
       "autoplayContent": "Please google how to enable autoplay for your browser peko.",
-      "musicPlayer": "Music Player doesn't work well on Mobile Devices peko!",
-      "musicPlayerContent": "For most iOS devices, you cannot turn off the screen or tojiru Safari while playing Holodex music. This restriction may or may not apply to Android devices (depends on device). Please give us feedback on discord if you have any idea how to produce a better playback system peko.",
       "videoLinkage": "How do I make sure that bideos are linked properly to vtubers peko?",
       "videoLinkageContent": "All information is parsed from the bideo description. If you are clipping a raibu, please make sure to link the official raibu. If you are clipping fan made content (eg. from bilibili), just make sure to link the official youtube channerus of relevant vtubers. If you do not link any vtuber channerus, then we will not show that kirinuki on holodex, as all kirinukis require linkage to a vtuber known to holodex peko.",
       "quitHolodex": "I'm a subber and I would like to have my channeru removed from Holodex peko\r\n",
       "quitHolodexContent": "Sad to see you go :(, please let me know if there's any issue I can help you with. If you would still like to have it removed, please send us a message on Discord peko.",
       "favorite": {
-        "title": "Favolite is what?",
-        "Contents": {
-          "0": "suki are a way to stay on top of your suki vtubers, you can add your suki channerus by clicking the heart icon on the peko",
-          "1": "page. Please note that favoriting subbers is currently not supported, but you should still consider subscribing and supporting them in other ways peko!"
-        },
         "disappear": {
           "title": "My suki list disappeared / I cannot suki peko"
         },
@@ -960,12 +795,6 @@
             "0": "iOS Safari: Navigate to the site on your phone, click the square with arrow pointing up peko",
             "1": "at the bottom of safari, and click \"Add to Home Screen\" peko"
           }
-        }
-      },
-      "MugenClips": {
-        "title": "MogenClips is what?",
-        "contents": {
-          "0": "MugenClips, or infinite kirinukis, is a watch along party where people on the site can watch a constantly rotating variety of kirinukis uploaded by the many community translation channerus peko"
         }
       },
       "subber": {
@@ -993,35 +822,16 @@
     "gdpr": "GDPR and my data peko",
     "gdprContent": "A Googuru Anareeticu cookie isu used to track pageveeyoos for our anareeticaru purposes. After rogin, we assoseatu your sociaru media account usernemu and ID wiz your favorites. Dis data may incurude your Emairu (for Googuru), Discordu ID, or Tweetah handeru respecturuvury.",
     "gdprDeletion": "For deletion of your user data, please contact us on discord peko!",
-    "feedback": "Feedback/Bug Reports peko",
-    "feedbackHtml": "You can create an issue in the peko <a href=\"https://github.com/RiceCakess/Holodex/issues\"> Github Issue Tracker peko </a> or find the Holodex team on Discord peko <br /> <br /> Reddit: peko <a href=\"https://www.reddit.com/user/Rice_Cakess/\"> u/Rice_cakess peko </a>",
-    "credits": {
-      "title": "CREJITTZ",
-      "contents": {
-        "0": "I would like to give big thanks to the peko",
-        "1": "team for their work on peko",
-        "2": "Also to all the subbers for helping the overseas bros! Please check them out peko!",
-        "3": "This is a fan made website and the content found on this website is owned by Cover corp and its partners. The site follows the guidelines set forth by Cover corp in their peko",
-        "4": "Derivative Work License Agreement peko"
-      }
-    },
-    "changelog": {
-      "title": "Changelog peko"
-    },
-    "news": {
-      "title": "New"
-    },
     "bookmarklet": {
       "title": "Bookmarklets peko",
-      "description": "Drag these bookmarklets to your bookmark bar to hiraku YouTube watch page in Holodex easily: peko",
-      "openYoutube": "hiraku YouTube in Holodex peko"
+      "openYoutube": "hiraku YouTube in Holodex peko",
+      "drag": "Drag this button to your bookmarks bar peko.",
+      "use": "On a YouTube video, click the bookmark to open the video in Holodex peko.",
+      "showBar": "Bar hidden? Press <keys></keys> peko."
     },
     "links": {
-      "browserAddon": "Browser add-on peko",
-      "community": "Community peko",
       "docs": "Docs peko",
-      "extension": "Extension peko",
-      "repository": "Repository peko"
+      "extension": "Extension peko"
     },
     "privacy": {
       "content": {
@@ -1064,11 +874,7 @@
       "vtubers": "VTubers",
       "yesterday": "yesterday peko"
     },
-    "youtubeTerms": {
-      "before": "Use of embedded YouTube features is subject to the peko ",
-      "link": "YouTube Terms of Service peko",
-      "after": "."
-    }
+    "updated": "Updated {time} peko"
   },
   "channelRequest": {
     "RequestType": "Request Type: peko",

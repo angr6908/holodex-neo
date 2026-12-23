@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import equal from "fast-deep-equal";
 import {
   useCallback,
@@ -11,34 +10,28 @@ import {
   useRef,
   useState,
 } from "react";
-import api from "@/lib/api";
+import { api, http, peekSeed } from "@/lib/api";
 import { readJSON, writeJSON } from "@/lib/browser";
 import { CHANNEL_URL_REGEX } from "@/lib/consts";
+import { MULTIVIEW_STORAGE_KEY, patchBootCookie } from "@/lib/cookie-codec";
 import { checkIOS } from "@/lib/functions";
 import {
   type Content,
+  cellVideoPaths,
   decodeLayout,
   desktopPresets,
   getDesktopDefaults,
   type LayoutItem,
+  missingCellData,
   mobilePresets,
 } from "@/lib/mv-utils";
 import { MultiviewContext } from "@/lib/multiview-context";
 
-const STORAGE_KEY = "holodex-v2-multiview";
-const BATCH = 25;
+const STORAGE_KEY = MULTIVIEW_STORAGE_KEY;
 const DEBOUNCE = 140;
 
 const collides = (a: LayoutItem, b: LayoutItem) =>
   a.i !== b.i && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-
-const missing = (x: Content) =>
-  x?.type === "video" &&
-  x.video?.type !== "twitch" &&
-  x.video?.id === x.video?.channel?.name &&
-  !(x.video as any)?.noData;
-
-const isLive = (x: Content) => x?.video?.status === "live" || x?.video?.status === "upcoming";
 
 const decodePreset = (p: any) => ({ ...p, ...decodeLayout(p.layout) });
 
@@ -74,7 +67,7 @@ function withVideoData(prev: Record<string, Content>, videos: any[]) {
       next[k] = { ...c, video: m };
       changed = true;
     }
-    if (missing(next[k])) {
+    if (missingCellData(next[k])) {
       next[k] = { ...next[k], video: { ...next[k].video, noData: true } };
       changed = true;
     }
@@ -82,22 +75,36 @@ function withVideoData(prev: Record<string, Content>, videos: any[]) {
   return changed ? next : prev;
 }
 
+// The cells with the video data the server loaded with the page (see app/multiview/page.tsx), if
+// it has arrived: what arrives later, or never, the cells fetch as usual.
+export async function withSeededVideoData(content: Record<string, Content>) {
+  const seeded = cellVideoPaths(content).map((batch) => peekSeed(batch.path));
+  if (!seeded.some(Boolean)) return content;
+  // Data already here settles within microtasks, before this task's timeout.
+  const pages = await Promise.race([
+    Promise.all(seeded),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 0)),
+  ]);
+  const byId = new Map<string, any>(
+    (pages || []).flatMap((page) => page?.items || []).map((v: any) => [v.id, v]),
+  );
+  if (!byId.size) return content;
+  return Object.fromEntries(
+    Object.entries(content).map(([key, cell]) => {
+      const video = cell.type === "video" ? byId.get(cell.video?.id) : undefined;
+      return [key, video ? { ...cell, video } : cell];
+    }),
+  );
+}
+
 // Data for the cells' videos that lack it (and, with `refreshLive`, the live ones): from the
 // API in batches, then YouTube's oEmbed for videos the API doesn't know.
 async function fetchCellVideos(snap: Record<string, Content>, opts?: { refreshLive?: boolean }) {
-  const ids = new Set<string>(
-    Object.values(snap)
-      .filter((x) => missing(x) || (opts?.refreshLive && isLive(x)))
-      .map((x) => x.video?.id)
-      .filter(Boolean),
-  );
-  if (!ids.size) return null;
-
-  const arr = [...ids];
-  const chunks: string[][] = [];
-  for (let i = 0; i < arr.length; i += BATCH) chunks.push(arr.slice(i, i + BATCH));
+  const batches = cellVideoPaths(snap, opts?.refreshLive);
+  if (!batches.length) return null;
+  const ids = new Set(batches.flatMap((b) => b.ids));
   const res = await Promise.allSettled(
-    chunks.map((c) => api.videos({ include: "live_info", id: c.join(",") })),
+    batches.map((b) => api.videos({ include: "live_info", id: b.ids.join(",") })),
   );
   const backend = res.flatMap((r) => {
     if (r.status === "fulfilled") return (r.value as any)?.data?.items || [];
@@ -111,7 +118,7 @@ async function fetchCellVideos(snap: Record<string, Content>, opts?: { refreshLi
   const rest = [...ids];
   const ytRes = await Promise.allSettled(
     rest.map((id) =>
-      axios.get(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}`, {
+      http.get(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}`, {
         timeout: 10000,
       }),
     ),
@@ -121,16 +128,12 @@ async function fetchCellVideos(snap: Record<string, Content>, opts?: { refreshLi
       console.error(r.reason);
       return [];
     }
-    const { data, config } = r.value;
+    const { data } = r.value;
     const ch = data.author_url?.match(CHANNEL_URL_REGEX);
     const channelId = ch?.groups?.id || (ch?.length >= 2 && ch[1]);
-    const videoId = String(config.url || "").replace(
-      "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=",
-      "",
-    );
     return [
       {
-        id: videoId || rest[i],
+        id: rest[i],
         title: data.title,
         channel: { name: data.author_name, id: channelId || data.author_name },
       },
@@ -208,6 +211,8 @@ function useMultiviewState() {
   const [muteOthers, setMuteOthersState] = useState(checkIOS);
   const [syncOffsets, setSyncOffsetsState] = useState<Record<string, any>>({});
   const initialized = useRef(false);
+  // Whether the saved state has been read: until then, an empty layout may only be unread.
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const s = readJSON<any>(STORAGE_KEY, {});
@@ -220,6 +225,7 @@ function useMultiviewState() {
     if (s.layoutContent && typeof s.layoutContent === "object")
       setLayoutContentState(s.layoutContent);
     initialized.current = true;
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -234,6 +240,8 @@ function useMultiviewState() {
         layout,
         layoutContent,
       });
+      // The server renders the page for whether there is a layout (see the boot cookie).
+      patchBootCookie({ multiviewLayout: layout.length > 0 });
     }, 500);
     return () => clearTimeout(handle);
   }, [autoLayout, ytUrlHistory, twUrlHistory, muteOthers, presetLayout, layout, layoutContent]);
@@ -254,6 +262,7 @@ function useMultiviewState() {
   );
   return {
     setters,
+    loaded,
     layout,
     layoutContent,
     presetLayout,
@@ -405,6 +414,7 @@ function multiviewActions(
 export function MultiviewProvider({ children }: { children: React.ReactNode }) {
   const {
     setters,
+    loaded,
     layout,
     layoutContent,
     presetLayout,
@@ -449,6 +459,7 @@ export function MultiviewProvider({ children }: { children: React.ReactNode }) {
   const store = useMemo(
     () => ({
       ...multiviewActions(setters, muteOthers),
+      loaded,
       layout,
       layoutContent,
       activeVideos,
@@ -467,6 +478,7 @@ export function MultiviewProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       setters,
+      loaded,
       layout,
       layoutContent,
       activeVideos,

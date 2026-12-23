@@ -21,7 +21,7 @@ export function TwitchChat({ channel, className = "" }: { channel: string; class
         className,
       )}
     >
-      <div className="relative min-h-0 w-full flex-1 [&>iframe]:absolute [&>iframe]:z-[3] [&>iframe]:h-full [&>iframe]:w-full">
+      <div className="relative min-h-0 w-full flex-1 [&>iframe]:absolute [&>iframe]:z-[3] [&>iframe]:h-full [&>iframe]:w-full [&>iframe]:embed-frame">
         <iframe src={src} title="Twitch chat" sandbox={CHAT_EMBED_SANDBOX} frameBorder={0} />
       </div>
     </div>

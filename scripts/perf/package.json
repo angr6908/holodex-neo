@@ -1,0 +1,10 @@
+{
+  "name": "holodex-neo-perf",
+  "private": true,
+  "type": "module",
+  "description": "Measuring tools: kept apart so the app's dependencies and its deploy don't carry them",
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "playwright-core": "^1.66.1"
+  }
+}

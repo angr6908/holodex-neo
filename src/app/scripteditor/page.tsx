@@ -2,13 +2,19 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Fragment, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ImportFile } from "@/components/tl/ScriptEditorImportFile";
 import { ScriptEditorExportToFile, TlEntryRow } from "@/components/tl/ScriptEditorParts";
+import { TlLangSelect } from "@/components/tl/TlLangSelect";
 import { TlProfileLegend } from "@/components/tl/TlProfileLegend";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogInPlace,
+  useOpenSinceStart,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
@@ -29,30 +35,13 @@ import {
 } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { openUserMenu } from "@/lib/browser";
-import { TL_LANGS, VIDEO_URL_REGEX } from "@/lib/consts";
+import { TL_LANGS, type TlLang, VIDEO_URL_REGEX } from "@/lib/consts";
 import { videoCodeParser } from "@/lib/functions";
 import * as icons from "@/lib/icons";
 import { Keyboard, Play, Settings, Square } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
-import {
-  formatTlRulerTimestamp,
-  formatTlTimestamp,
-  newTlProfileId,
-  withTlProfileIds,
-} from "@/lib/tl-format";
-
-const defaultProfile = [
-  {
-    id: "default",
-    Name: "Default",
-    Prefix: "",
-    Suffix: "",
-    useCC: false,
-    CC: "#000000",
-    useOC: false,
-    OC: "#000000",
-  },
-];
+import { formatTlRulerTimestamp, formatTlTimestamp, withTlProfileIds } from "@/lib/tl-format";
+import { defaultTlProfiles, useTlProfileSwitcher } from "@/lib/tl-profiles";
 
 function EnhancedEntry({
   stext = "",
@@ -622,8 +611,8 @@ function EditorSettingsPanel({
   onConfirm,
 }: {
   username: string;
-  tlLang: any;
-  onTlLang: (lang: any) => void;
+  tlLang: TlLang;
+  onTlLang: (lang: TlLang) => void;
   link: string;
   onLink: (value: string) => void;
   onChangeUsername: () => void;
@@ -646,23 +635,7 @@ function EditorSettingsPanel({
       </div>
       <Label className="flex flex-col items-stretch gap-2 text-sm font-normal leading-normal select-auto">
         <span>{t("views.watch.uploadPanel.tlLang")}</span>
-        <Select
-          value={tlLang.value}
-          onValueChange={(value) =>
-            onTlLang(TL_LANGS.find((item) => item.value === value) || TL_LANGS[0])
-          }
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TL_LANGS.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.text} ({item.value})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <TlLangSelect value={tlLang} onChange={onTlLang} />
       </Label>
       <Input
         value={link}
@@ -720,97 +693,99 @@ function EditorDialog({
   exportPanel: React.ReactNode;
 }) {
   const t = useTranslations();
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={mode === 7 ? "max-w-sm p-0" : "max-w-2xl p-0"}>
-        {mode === 1 ? (
-          <EditorConfirmCard
-            title={t("views.tlClient.addProfilePanel.title")}
-            onCancel={onClose}
-            onConfirm={onAddProfile}
-          >
-            <Input
-              value={newProfileName}
-              placeholder={t("views.tlClient.addProfilePanel.inputLabel")}
-              onChange={(event) => onNewProfileName(event.target.value)}
-            />
-          </EditorConfirmCard>
-        ) : null}
-        {mode === 2 ? (
-          <EditorConfirmCard
-            title={`${t("views.tlClient.removeProfileTitle")} ${profileName}.`}
-            onCancel={onClose}
-            onConfirm={onDeleteProfile}
+  const inPlace = useOpenSinceStart(open);
+  const body = (
+    <>
+      {mode === 1 ? (
+        <EditorConfirmCard
+          title={t("views.tlClient.addProfilePanel.title")}
+          onCancel={onClose}
+          onConfirm={onAddProfile}
+        >
+          <Input
+            value={newProfileName}
+            placeholder={t("views.tlClient.addProfilePanel.inputLabel")}
+            onChange={(event) => onNewProfileName(event.target.value)}
           />
-        ) : null}
-        {mode === 4 ? (
-          <EditorConfirmCard
-            title={t("views.scriptEditor.setStartTitle")}
-            onCancel={onClose}
-            onConfirm={() => {
-              onSetStart();
-              onClose();
-            }}
+        </EditorConfirmCard>
+      ) : null}
+      {mode === 2 ? (
+        <EditorConfirmCard
+          title={`${t("views.tlClient.removeProfileTitle")} ${profileName}.`}
+          onCancel={onClose}
+          onConfirm={onDeleteProfile}
+        />
+      ) : null}
+      {mode === 4 ? (
+        <EditorConfirmCard
+          title={t("views.scriptEditor.setStartTitle")}
+          onCancel={onClose}
+          onConfirm={() => {
+            onSetStart();
+            onClose();
+          }}
+        />
+      ) : null}
+      {mode === 5 ? settings : null}
+      {mode === 6 ? <Card className="p-0">{exportPanel}</Card> : null}
+      {mode === 7 ? (
+        <EditorConfirmCard
+          title={t("views.scriptEditor.menu.clearAll")}
+          destructive
+          onCancel={onClose}
+          onConfirm={onClearAll}
+        />
+      ) : null}
+      {mode === 9 ? (
+        <EditorConfirmCard
+          title={t("views.scriptEditor.menu.timeShift")}
+          onCancel={onClose}
+          onConfirm={() => {
+            onClose();
+            onShiftTime();
+          }}
+        >
+          <Label className="flex flex-col items-stretch gap-2 text-sm font-normal leading-normal select-auto">
+            <span>{t("views.scriptEditor.timeShift.offset")}</span>
+            <div className="flex items-center gap-2">
+              <Input
+                value={offset}
+                className="flex-1"
+                type="number"
+                onChange={(event) => onOffset(event.target.value)}
+              />
+              <span className="text-muted-foreground">
+                {t("views.scriptEditor.timeShift.seconds")}
+              </span>
+            </div>
+          </Label>
+        </EditorConfirmCard>
+      ) : null}
+      {mode === 10 ? (
+        <EditorConfirmCard
+          title={t("views.tlManager.changeStreamLink")}
+          onCancel={onClose}
+          onConfirm={onClose}
+        >
+          <Input
+            value={link}
+            placeholder={t("views.tlManager.newLink")}
+            onChange={(event) => onLink(event.target.value)}
           />
-        ) : null}
-        {mode === 5 ? settings : null}
-        {mode === 6 ? <Card className="p-0">{exportPanel}</Card> : null}
-        {mode === 7 ? (
-          <EditorConfirmCard
-            title={t("views.scriptEditor.menu.clearAll")}
-            destructive
-            onCancel={onClose}
-            onConfirm={onClearAll}
-          />
-        ) : null}
-        {mode === 9 ? (
-          <EditorConfirmCard
-            title={t("views.scriptEditor.menu.timeShift")}
-            onCancel={onClose}
-            onConfirm={() => {
-              onClose();
-              onShiftTime();
-            }}
-          >
-            <Label className="flex flex-col items-stretch gap-2 text-sm font-normal leading-normal select-auto">
-              <span>{t("views.scriptEditor.timeShift.offset")}</span>
-              <div className="flex items-center gap-2">
-                <Input
-                  value={offset}
-                  className="flex-1"
-                  type="number"
-                  onChange={(event) => onOffset(event.target.value)}
-                />
-                <span className="text-muted-foreground">
-                  {t("views.scriptEditor.timeShift.seconds")}
-                </span>
-              </div>
-            </Label>
-          </EditorConfirmCard>
-        ) : null}
-        {mode === 10 ? (
-          <EditorConfirmCard
-            title={t("views.tlManager.changeStreamLink")}
-            onCancel={onClose}
-            onConfirm={onClose}
-          >
-            <Input
-              value={link}
-              placeholder={t("views.tlManager.newLink")}
-              onChange={(event) => onLink(event.target.value)}
-            />
-          </EditorConfirmCard>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+        </EditorConfirmCard>
+      ) : null}
+    </>
   );
-}
-
-export default function TLScriptEditorPage() {
-  return (
-    <Suspense fallback={null}>
-      <TLScriptEditor />
-    </Suspense>
+  const width = mode === 7 ? "max-w-sm p-0" : "max-w-2xl p-0";
+  // The setup dialog the page opens with is drawn with the page (see DialogInPlace).
+  return inPlace ? (
+    <DialogInPlace className={width} onOpenChange={onOpenChange}>
+      {body}
+    </DialogInPlace>
+  ) : (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={width}>{body}</DialogContent>
+    </Dialog>
   );
 }
 
@@ -949,108 +924,22 @@ function dragTimelineEntry(
 
 // TL profiles for this session, the active one, and the legend shown briefly on every switch.
 function useEditorProfiles() {
-  const [profile, setProfile] = useState<any[]>(defaultProfile);
-  const [profileIdx, setProfileIdx] = useState(0);
-  const [profileDisplay, setProfileDisplay] = useState(false);
-  const profileDisplayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (profileDisplayTimer.current) clearTimeout(profileDisplayTimer.current);
-    },
-    [],
-  );
-
-  function showProfileList() {
-    setProfileDisplay(true);
-    if (profileDisplayTimer.current) clearTimeout(profileDisplayTimer.current);
-    profileDisplayTimer.current = setTimeout(() => setProfileDisplay(false), 3000);
-  }
-  function jump(idx: number) {
-    if (idx < profile.length) setProfileIdx(idx);
-    showProfileList();
-  }
-  function down(isTab = false) {
-    setProfileIdx((idx) => (idx === profile.length - 1 ? (isTab ? 1 : 0) : idx + 1));
-    showProfileList();
-  }
-  function up() {
-    setProfileIdx((idx) => (idx === 0 ? profile.length - 1 : idx - 1));
-    showProfileList();
-  }
-  // Moves the active profile one place; the default profile (index 0) stays first.
-  function swap(dir: -1 | 1) {
-    if (
-      (dir === -1 && profileIdx <= 1) ||
-      (dir === 1 && (profileIdx === 0 || profileIdx >= profile.length - 1))
-    ) {
-      showProfileList();
-      return;
-    }
-    setProfile((prev) => {
-      const next = structuredClone(prev);
-      [next[profileIdx + dir], next[profileIdx]] = [next[profileIdx], next[profileIdx + dir]];
-      return next;
-    });
-    setProfileIdx((idx) => idx + dir);
-    showProfileList();
-  }
-  function add(rawName: string) {
-    const nextName = rawName.trim() || `Profile ${profile.length}`;
-    setProfile((prev) => [
-      ...prev,
-      {
-        id: newTlProfileId(),
-        Name: nextName,
-        Prefix: "",
-        Suffix: "",
-        useCC: false,
-        CC: "#000000",
-        useOC: false,
-        OC: "#000000",
-      },
-    ]);
-    setProfileIdx(profile.length);
-    showProfileList();
-  }
-  // Removes the active profile (never the default); `onRemoved` gets its index first.
-  function remove(onRemoved: (index: number) => void) {
-    if (profileIdx !== 0) {
-      const deletedIdx = profileIdx;
-      onRemoved(deletedIdx);
-      setProfile((prev) => prev.filter((_, idx) => idx !== deletedIdx));
-      setProfileIdx((idx) => Math.max(0, idx - 1));
-    }
-    showProfileList();
-  }
+  const [profile, setProfile] = useState<any[]>(defaultTlProfiles);
+  const switcher = useTlProfileSwitcher(profile, setProfile);
   // Imported profiles follow the default one, renamed Profile1, Profile2, ...
   function replaceWithImported(profileData: any[]) {
-    const nextProfile = structuredClone(defaultProfile);
-    profileData.forEach((item, i) => {
-      nextProfile.push({ ...item, Name: `Profile${i + 1}` });
-    });
-    setProfile(withTlProfileIds(nextProfile));
-    setProfileIdx(0);
+    setProfile(
+      withTlProfileIds([
+        ...defaultTlProfiles,
+        ...profileData.map((item, i) => ({ ...item, Name: `Profile${i + 1}` })),
+      ]),
+    );
+    switcher.setProfileIdx(0);
   }
   function update(index: number, patch: any) {
     setProfile((prev) => prev.map((item, idx) => (idx === index ? { ...item, ...patch } : item)));
   }
-  return {
-    profile,
-    setProfile,
-    profileIdx,
-    setProfileIdx,
-    profileDisplay,
-    showProfileList,
-    jump,
-    down,
-    up,
-    swap,
-    add,
-    remove,
-    replaceWithImported,
-    update,
-  };
+  return { profile, setProfile, ...switcher, replaceWithImported, update };
 }
 
 type ApiRefs = {
@@ -1717,13 +1606,13 @@ function EditorProfileLegend({
   );
 }
 
-function TLScriptEditor() {
+export default function TLScriptEditor() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const appStore = useAppState();
   const { modalNexus, setModalNexus, modalMode, openModal, closeModal } = useEditorModal();
   const [activeURLStream, setActiveURLStream] = useState("");
-  const [TLLang, setTLLang] = useState<any>(TL_LANGS[0]);
+  const [TLLang, setTLLang] = useState<TlLang>(TL_LANGS[0]);
   const [videoData, setVideoData] = useState<any>(undefined);
   const { videoDataRef, TLLangRef, activeURLStreamRef, userdataRef } = useSyncedRefs({
     videoData,
@@ -1994,7 +1883,7 @@ function TLScriptEditor() {
         onLink={setLinkInput}
         settings={
           <EditorSettingsPanel
-            username={appStore.userdata.user?.username || ""}
+            username={appStore.userdata.user?.username || appStore.bootUsername || ""}
             tlLang={TLLang}
             onTlLang={setTLLang}
             link={activeURLStream}

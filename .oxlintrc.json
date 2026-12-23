@@ -15,7 +15,7 @@
           { "pattern": "^Avatar$", "allow": ["layout", "bg-muted"] },
           { "pattern": "^Spinner$", "allow": ["layout", "text-primary"] },
           { "pattern": "^(ItemMedia|Skeleton)$", "allow": ["layout", "shape"] },
-          { "pattern": "^(AlertDescription|AlertDialogContent|CardFooter|CardHeader|ComboboxChipsInput|ComboboxEmpty|CommandGroup|DialogContent|DialogFooter|DialogHeader|DropdownMenuItem|EmptyContent|EmptyHeader|FieldGroup|FieldSet|HoverCardContent|InputGroupAddon|ItemContent|ItemGroup|PaginationContent|PopoverContent|ResizablePanelGroup|Tabs|TabsContent|ToggleGroup)$", "allow": ["layout", "spacing"] },
+          { "pattern": "^(AlertDescription|AlertDialogContent|CardFooter|CardHeader|ComboboxChipsInput|ComboboxEmpty|CommandGroup|DialogContent|DialogFooter|DialogHeader|DialogInPlace|DropdownMenuItem|EmptyContent|EmptyHeader|FieldGroup|FieldSet|HoverCardContent|InputGroupAddon|ItemContent|ItemGroup|PaginationContent|PopoverContent|ResizablePanelGroup|Tabs|TabsContent|ToggleGroup)$", "allow": ["layout", "spacing"] },
           { "pattern": "^(EmptyTitle|ItemTitle)$", "allow": ["layout", "typography"] },
           { "pattern": "^(ComboboxChips|PaginationLink)$", "allow": ["layout", "effects", "spacing"] },
           { "pattern": "^TableHeader$", "allow": ["layout", "shape", "bg-background"] },
@@ -84,7 +84,7 @@
           "pr-[env(safe-area-inset-right)]",
           "pt-[env(safe-area-inset-top)]",
           // Other one-off values.
-          "backdrop-blur-[1px]",
+          "backdrop-blur-[1px]", "[word-break:auto-phrase]",
           "gap-[0.45rem]",
           "hover:[box-shadow:0_0_0_1px_color-mix(in_oklch,var(--color-primary)_50%,transparent),0_0_16px_color-mix(in_oklch,var(--color-primary)_15%,transparent)]",
           "p-[0.35rem_0.35rem_0.4rem]",
@@ -120,11 +120,6 @@
         "shadcn/no-arbitrary-values": "off",
         "shadcn/require-static-classes": "off"
       }
-    },
-    {
-      // Runtime config template: only comments until Docker's entrypoint generates it.
-      "files": ["public/config.js"],
-      "rules": { "unicorn/no-empty-file": "off" }
     }
   ]
 }

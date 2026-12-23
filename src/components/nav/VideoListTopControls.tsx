@@ -8,10 +8,9 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Toggle } from "@/components/ui/toggle";
-import { VideoListFilters } from "@/components/video/VideoListFilters";
 import { TL_LANGS } from "@/lib/consts";
 import { HOME_TABS } from "@/lib/cookie-codec";
-import type { DisplayMode } from "@/lib/display-mode";
+import { type DisplayMode, displayModeFor } from "@/lib/display-mode";
 import {
   type AnyIcon,
   Calendar as CalendarIcon,
@@ -24,7 +23,14 @@ import {
   ListFilter,
   Rows3,
 } from "@/lib/icons";
-import { loadCalendar } from "@/lib/lazy";
+import {
+  loadCalendar,
+  loadVideoListFilters,
+  preloadOnIntent,
+  useLoadedModule,
+  useWarmWhenSettled,
+} from "@/lib/lazy";
+import { useAppState } from "@/lib/store";
 
 // The date picker (react-day-picker) loads with its popover.
 const Calendar = dynamic(() => loadCalendar().then((m) => m.Calendar), { ssr: false });
@@ -168,9 +174,13 @@ export function VideoListTopControls({
   const [dateOpen, setDateOpen] = useState(false);
   const [clipOpen, setClipOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  // The filters open once their code is there, whole (see useLoadedModule).
+  const filters = useLoadedModule(loadVideoListFilters, filterOpen);
   const [displayOpen, setDisplayOpen] = useState(false);
   const showDate = tab !== HOME_TABS.LIVE_UPCOMING && isActive;
   const showClipLangs = tab === HOME_TABS.CLIPS && isActive;
+  useWarmWhenSettled(loadVideoListFilters, tab !== HOME_TABS.CLIPS);
+  useWarmWhenSettled(loadCalendar, showDate);
   const selectedDate = toDate ? new Date(`${toDate}T12:00:00`) : undefined;
   // Sorting only applies to the live/upcoming list.
   const sortProps = tab === HOME_TABS.LIVE_UPCOMING ? { sortBy, onSortByChange } : {};
@@ -180,14 +190,17 @@ export function VideoListTopControls({
   return (
     <ButtonGroup className="shrink-0">
       {tab !== HOME_TABS.CLIPS ? (
-        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+        <Popover open={filterOpen && !!filters} onOpenChange={setFilterOpen}>
           <PopoverTrigger
             render={controlTrigger(t("views.settings.filters.hideStreams"), filterOpen)}
+            {...preloadOnIntent(loadVideoListFilters)}
           >
             <ListFilter className="size-4" />
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[min(92vw,22rem)]">
-            <VideoListFilters showDescriptions={false} compact {...sortProps} />
+            {filters ? (
+              <filters.VideoListFilters showDescriptions={false} compact {...sortProps} />
+            ) : null}
           </PopoverContent>
         </Popover>
       ) : null}
@@ -237,5 +250,62 @@ export function VideoListTopControls({
         </PopoverContent>
       </Popover>
     </ButtonGroup>
+  );
+}
+
+const NO_LANGS: string[] = [];
+
+// The controls for a list with the app's display settings (display mode, grid size, clip
+// languages), which they change; the list's own sort and date come from its owner.
+export function ConnectedListControls({
+  tab,
+  isActive,
+  sortBy,
+  toDate,
+  onSortByChange,
+  onToDateChange,
+}: {
+  tab: number;
+  isActive: boolean;
+  sortBy: string;
+  toDate: string | null;
+  onSortByChange: (value: string) => void;
+  onToDateChange: (value: string | null) => void;
+}) {
+  const app = useAppState();
+  const viewMode = app.settings.homeViewMode || "grid";
+  const clipLangs: string[] = app.settings.clipLangs ?? NO_LANGS;
+
+  const toggleClipLang = (value: string, checked: boolean) => {
+    const next = new Set(clipLangs);
+    if (checked) next.add(value);
+    else next.delete(value);
+    app.patchSettings({ clipLangs: [...next].sort() });
+  };
+
+  function setDisplayMode(next: DisplayMode) {
+    if (next.startsWith("grid-")) {
+      const size = Number(next.slice(5)) || 0;
+      if (viewMode !== "grid") app.patchSettings({ homeViewMode: "grid" });
+      app.setCurrentGridSize(size);
+      return;
+    }
+    if (viewMode !== next) app.patchSettings({ homeViewMode: next });
+    app.setCurrentGridSize(0);
+  }
+
+  return (
+    <VideoListTopControls
+      tab={tab}
+      isActive={isActive}
+      sortBy={sortBy}
+      displayMode={displayModeFor(viewMode, app.currentGridSize)}
+      toDate={toDate}
+      clipLangs={clipLangs}
+      onSortByChange={onSortByChange}
+      onDisplayModeChange={setDisplayMode}
+      onToDateChange={onToDateChange}
+      onToggleClipLang={toggleClipLang}
+    />
   );
 }

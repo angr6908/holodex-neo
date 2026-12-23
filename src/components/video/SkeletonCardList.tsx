@@ -3,8 +3,7 @@
 import { type CSSProperties, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAppState } from "@/lib/store";
-import { cn, GRID_COLUMN_CLASSES, getBreakpoint } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 type SkeletonLayout = {
   denseList: boolean;
@@ -22,20 +21,22 @@ function SkeletonMetaRow({
   includeChannel: boolean;
   showAvatar: boolean;
 }) {
-  // Meta row height: the inline avatar makes it ~24px; a channel-name button is
-  // text-sm (~22px); the plain metric row is min-h-4 (16px).
+  // Meta row height: the inline avatar makes it 24px (when the list shows it); a channel-name
+  // button is text-sm (~22px); the plain metric row is min-h-4 (16px).
   return (
     <div
       className={cn(
         "flex items-center gap-1.5 text-sm leading-none tabular-nums text-muted-foreground",
-        showAvatar ? "min-h-6" : includeChannel ? "min-h-[22px]" : "min-h-4",
+        includeChannel ? "min-h-[22px]" : "min-h-4",
         includeChannel && "justify-between gap-2",
       )}
     >
       {includeChannel ? (
         <>
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            {showAvatar ? <Skeleton className="size-6 shrink-0 rounded-full" /> : null}
+            {showAvatar ? (
+              <Skeleton data-card-avatar className="size-6 shrink-0 rounded-full" />
+            ) : null}
             <Skeleton className="h-3.5 w-2/5" />
           </div>
           <Skeleton className="h-3.5 w-14 shrink-0" />
@@ -183,6 +184,7 @@ export function SkeletonCardList({
   includeAvatar = false,
   includeChannel = false,
   hideThumbnail = false,
+  className,
 }: {
   count?: number;
   expectedSize?: number | string;
@@ -194,26 +196,34 @@ export function SkeletonCardList({
   includeAvatar?: boolean;
   includeChannel?: boolean;
   hideThumbnail?: boolean;
+  className?: string;
   [key: string]: any;
 }) {
-  const app = useAppState();
   const [keyBase] = useState(() => Date.now());
   const itemCount = Number(count ?? expectedSize);
-  const width = app.windowWidth || (typeof window !== "undefined" ? window.innerWidth : 1440);
   const isFlat = horizontal || denseList;
   const autoFitGrid = autoFit && !isFlat;
-  const colSize = isFlat ? 1 : autoFit ? 2 : cols[getBreakpoint(width)];
 
   return (
-    <div className="relative py-0">
+    <div className={cn("relative py-0", className)}>
       <div
         className={cn(
           "grid gap-x-2 gap-y-2.5",
-          !autoFitGrid && (GRID_COLUMN_CLASSES[colSize] || "grid-cols-1"),
-          isFlat && "overflow-hidden rounded-xl border gap-y-0 empty:border-0",
+          isFlat && "grid-cols-1 overflow-hidden rounded-xl border gap-y-0 empty:border-0",
+          !isFlat && !autoFitGrid && "grid-cols-by-width",
           autoFitGrid && "grid-cols-[repeat(auto-fit,minmax(min(var(--grid-min),100%),1fr))]",
         )}
-        style={autoFitGrid ? ({ "--grid-min": autoFitMin } as CSSProperties) : undefined}
+        style={
+          autoFitGrid
+            ? ({ "--grid-min": autoFitMin } as CSSProperties)
+            : ({
+                "--cols-xs": cols.xs,
+                "--cols-sm": cols.sm,
+                "--cols-md": cols.md,
+                "--cols-lg": cols.lg,
+                "--cols-xl": cols.xl,
+              } as CSSProperties)
+        }
       >
         {Array.from({ length: itemCount }).map((_, index) => (
           <div

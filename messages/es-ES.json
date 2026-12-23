@@ -4,7 +4,6 @@
       "title": "No se pudo cargar el contenido",
       "textBeforeTwitter": "Ha ocurrido un error recuperando el contenido, por favor revisa Twitter ",
       "textAfterTwitter": " O reporta el error a través de la",
-      "aboutPage": "Página de información",
       "afterAboutPageHyperlink": ".",
       "refresh": "Actualizar",
       "hardRefreshTip": "Consejo: recarga forzada/limpiar caché:"
@@ -41,17 +40,13 @@
       "settings": "Configuración",
       "login": "Iniciar sesión",
       "logout": "Cerrar sesión",
-      "MugenClips": "MugenClips",
-      "accountSettings": "Gestionar cuenta",
       "music": "Música",
       "multiview": "Vista múltiple",
-      "points": "ptos",
       "playlist": "Lista de reproducción"
     },
     "videoCard": {
       "clips": "{n} clips",
       "watching": "{arg0} espectadores",
-      "liveNow": "En directo",
       "openInNewTab": "Abrir en una pestaña nueva",
       "edit": "Editar",
       "copiedToClipboard": "Enlace copiado al portapapeles.",
@@ -82,9 +77,6 @@
       "showMore": "Mostrar más"
     },
     "watch": {
-      "streamingFor": "En directo durante {arg0}",
-      "nextUpInMugen": "A continuación",
-      "loadingVideo": "Cargando vídeo",
       "Comments": {
         "title": "Comentarios",
         "all": "Todos"
@@ -157,34 +149,7 @@
       "older": "Más antiguas"
     },
     "music": {
-      "clearPlaylist": "Limpiar",
-      "trendingForOrg": "Tendencias para {arg0}"
-    },
-    "channelMusic": {
-      "recentSongsHeader": "Canciones Recientes",
-      "weeklyTopPlaysHeader": "Lo más reproducido de la semana",
-      "trending": "Tendencias"
-    },
-    "songList": {
-      "songTitle": "Título",
-      "songCoveredBy": "Interpretado por",
-      "songDuration": "Duración",
-      "sangOnTime": "Fecha de publicación"
-    },
-    "orgMusic": {
-      "monthlyTopForOrg": "Lo más reproducido del mes ({arg0})",
-      "weeklyTopForOrg": "Lo más reproducido de la semana ({arg0})"
-    },
-    "installPrompt": {
-      "title": "Instalar Holodex",
-      "callToAction": "Ver vídeos en Holodex funciona mejor cuando se agrega a la pantalla de inicio",
-      "notNowBtn": "Ahora no",
-      "installBtn": "Instalar",
-      "iOS": {
-        "popup": "Instalar Holodex en iOS",
-        "afterExportIcon": "luego 'Agregar a la pantalla de inicio",
-        "beforeExportIcon": "Pulse"
-      }
+      "clearPlaylist": "Limpiar"
     },
     "media": {
       "remove": "Eliminar",
@@ -192,7 +157,6 @@
       "clickSearchableTimestamp": "Selecciona una marca de tiempo o término de búsqueda"
     },
     "comment": {
-      "close": "Cerrar",
       "readMore": "Leer más"
     },
     "reportDialog": {
@@ -202,7 +166,6 @@
       "success": "Reporte enviado. ¡Gracias!",
       "consider": "Considera usar el filtro y descartar este reporte.",
       "reasons": {
-        "0": "Vídeo etiquetado incorrectamente",
         "1": "Contenido peligrosamente de baja calidad/engañoso",
         "2": "Viola las pautas del trabajo derivado de las org o inapropiado",
         "3": "Otros",
@@ -223,15 +186,8 @@
       "specificChannelWarningTitle": "Nota: no reportes solo porque no te gusta este canal o no estás de acuerdo con él.",
       "topicUnsetPlaceholder": "Sugerir nuevo tema (dejar vacío para quitarlo)"
     },
-    "thirdpartycookie": {
-      "explanation": "Debido a cómo funciona tu navegador de internet, algunos navegadores con <b>políticas estrictas de Cookies de terceros</b>, o aquellos bloqueando las cookies de <kbd>YouTube.com</kbd> pueden encontrar difícil iniciar sesion o usar el chat de Youtube. <br /><br /> Puedes arreglar esto al agregar a <kbd>Youtube.com</kbd> a la lista blanca en los bloqueadores de Cookies de terceros, o bajando tu nivel de seguridad / privacidad para <kbd>Holodex.net</kbd>. <br /><br />Incluimos algunas páginas web que proveen más información sobre como hacer esto.",
-      "dialogTitle": "Usando el chat de Youtube en Holodex",
-      "alertText": "La configuración de privacidad de tu navegador está haciendo imposible iniciar sesión en el chat de Youtube. Presiona aquí para más información",
-      "neverShowAgain": "No volver a mostrar la alerta"
-    },
     "playlist": {
       "menu": {
-        "export-playlist": "Exportar lista de reproducción",
         "new-playlist": "Nueva lista de reproducción",
         "rename-playlist": "Renombrar lista de reproducción",
         "reset-unsaved": "Restablecer cambios sin guardar",
@@ -243,16 +199,6 @@
       "video-count": "{count} vídeos",
       "next-video": "Siguiente vídeo",
       "error-loading": "Error al cargar la lista. ¿Existe?"
-    },
-    "placeholderVideo": {
-      "discordCredit": "Datos del evento proporiconados por {arg0} desde: {arg1}",
-      "datasourceCredit": "Datos del evento obtenidos de la fuente de datos de {arg0}.",
-      "botCredit": "Datos del evento proporcionados a través de la fuente de datos de {arg0}, creado por {arg1}.",
-      "streamPageBtn": "Página de Directos",
-      "eventPageBtn": "Página de eventos",
-      "scheduledEvent": "Programado",
-      "editorCredit": "Configuración de eventos por el editor de Holodex {arg0}.",
-      "creditTitleText": "Créditos:"
     },
     "calendar": {
       "liveCalendar": "Calendario de directos (iCal)",
@@ -381,10 +327,8 @@
     },
     "home": {
       "liveOrUpcomingHeading": "En directo / Próximamente",
-      "recentVideosHeading": "Vídeos recientes",
       "noStreams": "No hay streams en directo o próximos por el momento",
       "recentVideoToggles": {
-        "all": "Todos",
         "official": "Archivo",
         "subber": "Clips"
       },
@@ -394,14 +338,12 @@
         "sortBy": "Ordenar por",
         "viewers": "Espectadores",
         "latest": "Más recientes",
-        "uploadedBefore": "Subido antes",
         "pickDate": "Elige una fecha",
         "clipLanguages": "Idiomas de los clips",
         "displayMode": "Modo de visualización",
         "list": "Lista",
         "denseList": "Lista compacta"
-      },
-      "apiError": "No se pudieron cargar los vídeos."
+      }
     },
     "library": {
       "savedVideosTitle": "Vídeos guardados",
@@ -442,56 +384,27 @@
         "official": "Directos",
         "clip": "Clips"
       },
-      "unsupportedQuery": "Por el momento la búsqueda de clips por <kbd>Tema</kbd> y <kbd>Organización</kbd> no está soportada. No se mostrará ningún <b>clip</b>.",
       "sortByLabel": "Ordenar por",
       "typeDropdownLabel": "Tipo de contenido",
       "searching": "Buscando...",
-      "useSearchBar": "Usa la barra de búsqueda para encontrar directos, clips o canales.",
-      "sortBy": "Ordenar por"
+      "useSearchBar": "Usa la barra de búsqueda para encontrar directos, clips o canales."
     },
     "settings": {
-      "title": "Ajustes",
       "darkModeLabel": "Modo oscuro",
-      "darkModeMsg": "Alterna el aspecto entre modo oscuro y modo claro",
       "redirectModeLabel": "Abrir en Youtube",
       "openOnHolodexLabel": "Abrir en Holodex",
-      "redirectModeMsg": "Hacer clic en la portada de un vídeo lo abrirá en Youtube, hacer clic en el título lo abrirá en Holodex",
       "useEnglishNameLabel": "Mostrar nombres en inglés",
-      "useEnglishNameMsg": "Utiliza los nombres localizados al inglés de los canales de Vtubers",
-      "hideVideoThumbnailsLabel": "Ocultar miniaturas",
-      "hideVideoThumbnailsMsg": "Oculta las miniaturas de los vídeos, acelera tiempos de carga y reduce el espacio utilizado en móviles",
-      "pushNotificationLabel": "Notificaciones emergentes",
-      "pushNotificationMsg": "Activa las notificaciones emergentes para los canales favoritos",
-      "autoplayVideoLabel": "Reproducción automática",
-      "autoplayVideoMsg": "Activa la reproducción automática de vídeos",
       "scrollModeLabel": "Modo de desplazamiento",
-      "scrollModeMsg": "Use el desplazamiento/toque para pasar las páginas",
-      "resetAllSettings": "Restablecer por defecto todas las opciones",
-      "resetAllSettingsWarning": "Perderás todos los datos. ¿Quieres continuar?",
-      "clipLanguageSelection": "Ver clips en estos idiomas:",
       "tlLanguageSelection": "Ver traducciones en directo en estos idiomas",
       "defaultPage": "Página de inicio",
-      "defaultPageMsg": "Establece la página de inicio.",
-      "videoFeedSettings": "Ajustes de la interfaz de vídeo",
-      "siteNavigationSettings": "Ajustes de la interfaz",
       "languageSettings": "Idioma",
       "gridSizeLabel": "Tamaño de las miniaturas",
-      "gridSizeMsg": "Cambia el tamaño de las miniaturas de la pagina Inicio/Favoritos",
       "gridSize": {
         "0": "Grande",
         "1": "Mediano",
         "2": "Pequeño"
       },
-      "hideCollabStreamsLabel": "Ocultar colaboraciones",
-      "hideCollabStreamsMsg": "Oculta las colaboraciones de tu pagina de favoritos",
-      "hidePlaceholderStreams": "Ocultar directos de marcador de posición",
-      "hidePlaceholderStreamsMsg": "Ocultar entradas provisionales programadas que aún no tienen una página de directo reproducible",
-      "hideMissingStreams": "Ocultar streams faltantes",
-      "hideMissingStreamsMsg": "Ocultar vídeos que no están disponibles o no tienen los metadatos necesarios de Holodex",
-      "ignoredTopicsLabel": "Temas ignorados",
-      "ignoredTopicsMsg": "Ocultar los videos con estos temas de las páginas Inicio y Favoritos",
       "theme": "Temas",
-      "moreSettings": "Más ajustes",
       "systemOptions": "Opciones del sistema",
       "followSystemThemeLabel": "Seguir el tema del sistema",
       "languageOverrideActive": "La anulación de idioma está activa para {language}. Haz clic para quitarla.",
@@ -499,7 +412,6 @@
         "blockedTopics": "Temas ignorados",
         "blockedTopicsDescription": "Ocultar los videos con estos temas de las páginas Inicio y Favoritos",
         "searchTopics": "Buscar temas",
-        "clearBlockedTopics": "Borrar temas ignorados",
         "hideStreams": "Ocultar directos",
         "collab": "Colaboración",
         "placeholder": "Provisional",
@@ -508,19 +420,11 @@
       "defaultTheme": "Predeterminado"
     },
     "app": {
-      "update_available": "Hay una actualización disponible",
-      "update_btn": "Actualizar",
       "close_btn": "Cerrar",
-      "check_about_page": "Visita la pagina \"Acerca de\" para ver los nuevos cambios",
-      "nowSupportsMultiOrg": "Consejo: puedes cambiar la organización aquí.",
       "loginCallToAction": "Inicia sesión para configurar tus favoritos."
-    },
-    "about": {
-      "add_my_channel": "Solicitud de canal"
     },
     "watch": {
       "theaterMode": "Modo teatro (alt + t)",
-      "mentionIconLabel": "MENCIONES",
       "chat": {
         "loading": "Cargando chat...",
         "hideTLBtn": "Ocultar traducciones",
@@ -528,7 +432,6 @@
         "TLSettingsTitle": "Ajustes de traducción",
         "showSubtitle": "Mostrar subtítulo",
         "expandTL": "Expandir TLdex",
-        "tlStart": "Inicio de Mensajes",
         "StickBottomSettingLabel": "Mantenerse en el fondo",
         "StickBottomSettingsDesc": "TL box colocada debajo del chat de Youtube",
         "showVerifiedMessages": "Mostrar mensajes verificados",
@@ -537,15 +440,9 @@
         "showLocalTime": "Mostrar hora local",
         "tlFontSize": "Tamaño de la fuente",
         "tlWindowSize": "Tamaño del cuadro TL (%), déjalo en 0% para automático",
-        "retryBtn": "Reintentar",
         "status": {
-          "reconnecting": "Reconectando automáticamente...",
-          "reconnectFailed": "No se pudo reconectar",
-          "notLive": "El directo todavía no ha empezado, por favor inténtalo de nuevo cuando queden 15 minutos para comenzar",
-          "connectedToChat": "Conectado",
-          "disconnectedToChat": "Sin conexión"
+          "notLive": "El directo todavía no ha empezado, por favor inténtalo de nuevo cuando queden 15 minutos para comenzar"
         },
-        "archiveNeedExtension": "El archivo del chat no funciona sin la extensión {arg0} o otras extensiones de terceros.",
         "hideSpoiler": "Ocultar Spoiler",
         "archiveNeedExtensionAfter": " para ver el chat TL archivado.",
         "archiveNeedExtensionBefore": "Instala la extensión del navegador",
@@ -568,7 +465,6 @@
         "headerEnd": "Final",
         "headerText": "Texto",
         "cancelBtn": "Cancelar",
-        "okBtn": "OK",
         "notifTextErr": "NO SE PUDO ANALIZAR EL ARCHIVO (¿ARCHIVO CORRUPTO?)",
         "notifTextParsing": "Analizando archivo...",
         "notifTextErrExt": "Extensión de archivo no reconocida.",
@@ -578,9 +474,7 @@
     },
     "favorites": {
       "promptForAction": "Crea una lista de tus vtubers favoritos y mira sus últimos clips y directos en esta página.",
-      "manageFavorites": "Gestionar favoritos",
-      "close": "Cerrar",
-      "showall": "Mostrar todo"
+      "manageFavorites": "Gestionar favoritos"
     },
     "editor": {
       "needlogin": "Debes iniciar sesión para poder editar los metadatos de vídeos y canciones de Holodex.",
@@ -607,34 +501,22 @@
       "apikeyMsg": "Puedes usar la clave para consultar la API de Holodex. Solo puedes tener un clave por cuenta. Si solicitas una nueva clave la antigua caducara en un plazo de 0 a 24 horas.",
       "apikeyNew": "Obtener nueva clave de API",
       "ownedYtChannel": "Canal de Youtube propio",
-      "futureYtcOwnerMessage": "En el futuro planeamos proveer más servicios a los dueños de canales, como editar los metadatos de sus propios vídeos.",
       "linkAcc": "Vincular otra cuenta",
       "apikeyResetConfirm1": "¿Seguro que quieres reiniciar tu clave de API?",
       "apikeyResetConfirm2": "La clave de API antigua tardará 0-24 horas en caducar. ¿Estás seguro?",
       "apikeyResetNvm": "No sucedió nada.",
       "with": {
         "0": "Iniciar sesión con Google",
-        "1": "Iniciar sesión con Discord",
-        "2": "Iniciar sesión con Twitter"
+        "1": "Iniciar sesión con Discord"
       },
       "twitterMsg": {
-        "0": "Debido al cambio de política de la API de Twitter, es probable que el inicio de sesión con Twitter deje de funcionar después del 9 de febrero.",
-        "1": "Ahora mismo solo usas el inicio de sesión con Twitter. Recomendamos enlazar otro método de inicio de sesión para evitar perder el acceso en otros dispositivos o después de borrar los datos del navegador.",
-        "2": "Si no puedes iniciar sesión en Holodex con Twitter y no has enlazado otro método, contáctanos por DM de Twitter o Discord para recibir ayuda."
-      },
-      "username": "Nombre de Usuario",
-      "usernameBtn": {
-        "0": "Cambiar",
-        "1": "Confirmar",
-        "2": "Guardar"
+        "0": "Debido al cambio de política de la API de Twitter, es probable que el inicio de sesión con Twitter deje de funcionar después del 9 de febrero."
       },
       "loggingIn": "Iniciando sesión..."
     },
     "multiview": {
       "confirmOverwrite": "¿Sobrescribir el diseño actual?",
       "confirmOverwriteYes": "Confirmar",
-      "permalink": "Enlace permanente",
-      "presets": "Plantillas",
       "addframe": "Añadir Celda",
       "muteAll": "Silenciar a todos",
       "unmuteAll": "Desilenciar a todos",
@@ -645,13 +527,8 @@
       "muteOthersDetail": "Silenciar a todos menos un directo",
       "archiveSync": "Sincronización de Archivo",
       "preset": {
-        "shareOnDiscord": "¿Has hecho un diseño perfecto? ¡Usa el botón de compartir y enséñanos tu desiño en nuestro <a href=\"https://discord.gg/jctkgHBt4b\">servidor de discord</a>!",
-        "custom": "Mis plantillas",
-        "toggleAutoLayout": "Usar plantilla en modo automático",
         "remove": "Eliminar",
-        "desktop": "Escritorio",
         "mobile": "Móvil",
-        "autoLayout": "Diseño automático",
         "noPresets": "No hay preajustes disponibles"
       },
       "presetEditor": {
@@ -673,9 +550,7 @@
       "fullScreen": "Pantalla completa",
       "mediaControls": "Controles multimedia",
       "mediaControlsEmpty": "Los videos que estén siendo reproducidos aparecerán aquí",
-      "editAutoLayout": "Ediitar diseño automático",
       "changeLayout": "Cambiar diseño",
-      "done": "Hecho",
       "reorderLayout": "Reorganizar diseño",
       "reorderLayoutDetail": "Arrastra y suelta iconos a la posicion deseada",
       "sync": {
@@ -691,14 +566,8 @@
       "openNavigation": "Abrir navegación",
       "shareLayout": "Compartir diseño"
     },
-    "mugen": {
-      "welcome": "¡Bienvenido a MugenClips! Aquí todo el mundo verá el mismo clip seleccionado aleatoriamente en inglés y disfruta y comenta junto a otros fans de Hololive de cualquier parte del mundo. Si te desincronizas de la visualización y quieres volver a sincronizarte con todos solo debes de refrescar la página."
-    },
     "playlist": {
       "playlist-is-modified": "No guardado",
-      "item-last-updated": "Última actualización:",
-      "login-prompt": "Inicia sesión para guardar listas de reproducción y para tener mas de una lista",
-      "new-playlist-btn-label": "Crear una nueva lista de reproducción",
       "page-heading": "Tus listas de reproducción:",
       "page-instruction": "Presiona una lista de reproducción para marcarla como activa.",
       "change-loss-warning": "Perderás los cambios no guardados. ¿Continuar?"
@@ -734,7 +603,6 @@
     },
     "tlClient": {
       "menu": {
-        "title": "Menú",
         "setting": "Configuración de sala TLDex",
         "loadVideo": "Mostrar Vídeo",
         "unloadVideo": "Ocultar Vídeo",
@@ -745,8 +613,6 @@
         "enterBtn": "Ingresar",
         "prefix": "Prefijo",
         "suffix": "Sufijo",
-        "fontColour": "Color de Fuente",
-        "outlineColour": "Color del borde",
         "localPrefix": "Etiqueta de idioma en el chat",
         "addProfile": "Añadir Perfil",
         "removeProfile": "Remover Perfil",
@@ -773,7 +639,6 @@
         "inputLabel": "Enlace del directo"
       },
       "unloadChatTitle": "¿Descargar TODO el chat activo?",
-      "pangram": "El rápido zorro marrón salta sobre el perro perezoso",
       "cancelBtn": "Cancelar",
       "okBtn": "OK",
       "shortcuts": {
@@ -792,7 +657,6 @@
         "clearAll": "Eliminar el Script",
         "exportFile": "Exportar Archivo",
         "importFile": "Importar Archivo",
-        "editorMode": "Modo Editor",
         "changeCustomLink": "Cambiar enlace personalizado",
         "timeShift": "Desplazar tiempo"
       },
@@ -802,22 +666,11 @@
         "headerProfile": "Perfil",
         "headerText": "Texto",
         "setAsStart": "Establecer como inicio",
-        "shiftCurrentTime": "Mover a la hora actual",
         "deleteEntry": "Eliminar entrada"
-      },
-      "loadVideoPanel": {
-        "title": "Cargar Vídeo",
-        "inputLabel": "Enlace del directo"
       },
       "setStartTitle": "Establecer la entrada seleccionada como inicio, todas las entradas anteriores serán eliminadas.",
       "importFile": {
         "overwriteBtn": "Sobrescribir"
-      },
-      "editorModePanel": {
-        "activateMode": "Activar el modo editor",
-        "deactivateMode": "Desactivar el modo editor",
-        "roleWarning": "No tienes suficientes privilegios",
-        "filterTranslator": "Filtrar el traductor"
       },
       "timeShift": {
         "offset": "Desfase",
@@ -900,47 +753,29 @@
         "help": "Guía"
       },
       "itunesLookupPlaceholder": "(Opcional) Buscar en iTunes",
-      "moveRight2s": "Mover 2 segundos hacia adelante",
-      "testEnd": "Prueba escuchar a partir de 3 segundos antes del final.",
       "setToCurrentTime": "Utilizar tiempo actual ({arg0})",
-      "moveLeft2s": "Mover 2 segundos hacia atrás",
       "trackNameInput": "Nombre de la canción",
       "originalArtistInput": "Artista original",
-      "testStart": "Probar comienzo",
-      "startInput": "Comienzo",
-      "endInput": "Duración en segundos: (acaba en {arg0})",
       "inheritItunesMusic": "Establecer duracion vía iTunes: {arg0}",
       "listenOnAppleMusic": "Escuchar en Apple Music",
       "pickItunesResult": "Elige un resultado de iTunes",
       "playFromHere": "Reproducir desde aquí",
       "timestampEditorHint": "Usa marcas de tiempo relativas para alinear la música con el vídeo.",
       "exportSummary": "{entries, plural, one {# entrada} other {# entradas}}, {profiles, plural, one {# perfil} other {# perfiles}}"
-    },
-    "exitMode": "Salir del modo edición",
-    "enterMode": "Editar vídeo"
+    }
   },
   "about": {
-    "quicklinks": "Acceso rápido",
-    "discordBtn": "Discord de Holodex",
     "faq": {
-      "title": "Preguntas frecuentes (FAQ)",
       "ytchatHeader": "¡Mi chat de Youtube no está conectado!",
       "ytchatContent": "Por favor deshabilite la función de seguridad del navegador conocida como \"bloqueo de cookies de terceros\", o agregue este sitio web y youtube.com a la lista blanca para permitir cookies de terceros.",
       "ytchatFirefox": "Instrucciones para Firefox, otros navegadores pueden ser similares.",
       "autoplayHeader": "¡La reproducción automática no funciona!",
       "autoplayContent": "¡Google es tu amigo! Busca en él como habilitar la reproducción automática de videos en tu navegador.",
-      "musicPlayer": "¡El reproductor de música no funciona bien en dispositivos móviles!",
-      "musicPlayerContent": "Para la mayoría de los dispositivos iOS, no puedes apagar la pantalla o cerrar Safari mientras reproduces música de Holodex. Esta restricción puede o no aplicar a dispositivos Android (depende del dispositivo). Por favor, danos tú opinión en discord si tienes alguna idea sobre como producir un mejor sistema de reproducción.",
       "videoLinkage": "¿Cómo puedo asegurarme de que los vídeos estén correctamente vinculados a los vtubers?",
       "videoLinkageContent": "Toda la información es obtenida de la descripción de los vídeos. Si estás haciendo un clip de un directo, por favor asegúrate de enlazar el directo oficial. Si estás haciendo un clip por ejemplo de “bilibili” asegúrate de enlazar los canales oficiales de las vtubers que sean relevantes referentes al clip. Si no vinculas ningún Vtuber no se mostrara ese clip en Holodex, ya que todos los clips requiere que esté enlazado a un Vtuber reconocido por Holodex.",
       "quitHolodex": "Soy un traductor y me gustaría que mi canal fuera eliminado del Holodex",
       "quitHolodexContent": "Es una pena que te quieras ir. Por favor comunícame si hay algún problema al que te pueda ayudar. Si aun así quieres que tu cuenta se elimine de Holodex envíanos un mensaje a nuestro discord.",
       "favorite": {
-        "title": "¿Qué es favoritos?",
-        "Contents": {
-          "0": "Los favoritos son una manera de mantenerse encima de tus vtubers favoritas, puedes añadir tus canales favoritos presionando en el símbolo de corazón en la",
-          "1": "página. Por favor ten en cuenta que acualmente no se soporta darle favoritos a subbers, ¡pero deberías aún considerar suscribírte y apoyarlos de otras formas!"
-        },
         "disappear": {
           "title": "Mi lista de favoritos ha desaparecido/o no tengo favoritos"
         },
@@ -960,12 +795,6 @@
             "0": "Safari de iOS: Navega al sitio en tu teléfono, presiona en el cuadro con la flecha apuntando hacia arriba",
             "1": "en la parte inferior de safari, y presiona \"Añadir a la pantalla de inicio\""
           }
-        }
-      },
-      "MugenClips": {
-        "title": "¿Qué es MugenClips?",
-        "contents": {
-          "0": "MugenClips, o clips infinitos, es una fiesta de mirar juntos donde las personas en el sitio pueden ver una variedad rotando constantemente de clips subidos por varios canales de traducción de la comunidad"
         }
       },
       "subber": {
@@ -993,35 +822,16 @@
     "gdpr": "GDPR y mis datos",
     "gdprContent": "Las cookies de Google Analytics se utilizan para tener un seguimiento de las visitas de la página con motivos de análisis estadístico. Una vez que has iniciado sesión tu correo e ID de tu cuenta quedarán asociados. Estos datos pueden incluir tu dirección de correo electrónico, ID de Discord y tu ID de twiiter.",
     "gdprDeletion": "Si quieres eliminar tus datos ponte en contacto con nosotros a través de discord.",
-    "feedback": "Sugerencias/Reportar incidencias",
-    "feedbackHtml": "Puedes crear una incidencia en <a href=\"https://github.com/RiceCakess/Holodex/issues\">Github</a> o hablar con el equipo de Holodex en Discord. <br /> <br /> Reddit: <a href=\"https://www.reddit.com/user/Rice_Cakess/\"> u/Rice_cakess </a>",
-    "credits": {
-      "title": "Créditos",
-      "contents": {
-        "0": "Me gustaría dar las gracias al equipo de",
-        "1": "por su trabajo en",
-        "2": "¡También a todos los subbers por ayudar a los hermanos extranjeros! ¡Por favor visitalos!",
-        "3": "Esta es una página web hecha por fans y el contenido encontrado en esta página web es propiedad de Cover corp y sus socios. Esta página sigue las pautas impuestas por Cover corp en su",
-        "4": "Acuerdo de Licencia de Trabajo Derivado"
-      }
-    },
-    "changelog": {
-      "title": "Lista de cambios"
-    },
-    "news": {
-      "title": "Noticias"
-    },
     "bookmarklet": {
       "title": "Marcadores",
-      "description": "Arrastra estos marcadores a tu barra de marcadores para abrir la página de ver de YouTube en Holodex fácilmente:",
-      "openYoutube": "Abrir YouTube en Holodex"
+      "openYoutube": "Abrir YouTube en Holodex",
+      "drag": "Arrastra este botón a tu barra de marcadores.",
+      "use": "En un vídeo de YouTube, haz clic en el marcador para abrir el vídeo en Holodex.",
+      "showBar": "¿No ves la barra? Pulsa <keys></keys>."
     },
     "links": {
-      "browserAddon": "Complemento del navegador",
-      "community": "Comunidad",
       "docs": "Documentación",
-      "extension": "Extensión",
-      "repository": "Repositorio"
+      "extension": "Extensión"
     },
     "privacy": {
       "content": {
@@ -1064,11 +874,7 @@
       "vtubers": "VTubers",
       "yesterday": "ayer"
     },
-    "youtubeTerms": {
-      "before": "El uso de las funciones integradas de YouTube está sujeto a los ",
-      "link": "Términos del Servicio de YouTube",
-      "after": "."
-    }
+    "updated": "Actualizado {time}"
   },
   "channelRequest": {
     "RequestType": "Tipo de petición:",

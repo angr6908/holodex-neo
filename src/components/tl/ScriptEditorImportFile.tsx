@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileText } from "@/lib/icons";
 import { parseSrtCues, parseTlAssImport, parseTlTtmlImport } from "@/lib/tl-format";
+import { blankTlProfile } from "@/lib/tl-profiles";
 
 function mapProfiles(profiles: any[]) {
   return profiles.map(({ Name, CC, OC }) => ({ Name, useCC: true, CC, useOC: true, OC }));
@@ -91,56 +92,41 @@ function ImportFileForm({
     const reader = new FileReader();
     reader.onload = (res) => {
       const text = res.target!.result as string;
-      if (/\.ass$/i.test(e.name)) parseAss(text);
+      if (/\.ass$/i.test(e.name)) parseStyled(parseTlAssImport(text), "ASS", "profiles");
       else if (/\.srt$/i.test(e.name)) parseSrt(text);
-      else if (/\.ttml$/i.test(e.name)) parseTtml(text);
+      else if (/\.ttml$/i.test(e.name))
+        parseStyled(parseTlTtmlImport(text), "TTML", "colour profiles");
       else setNotifText(t("views.watch.uploadPanel.notifTextErrExt"));
     };
     if (/\.(ass|srt|ttml)$/i.test(e.name)) reader.readAsText(e);
     else setNotifText(t("views.watch.uploadPanel.notifTextErrExt"));
   }
 
-  function parseAss(dataFeed: string) {
-    const parsed = parseTlAssImport(dataFeed);
-    if (!parsed) {
-      setNotifText(t("views.watch.uploadPanel.notifTextErr"));
-      return;
-    }
-    const nextProfile = mapProfiles(parsed.profiles);
-    const nextEntries = mapEntries(parsed.entries);
+  function showParsed(nextProfile: any[], nextEntries: any[], notice: string) {
     setProfile(nextProfile);
     setEntries(nextEntries);
-    setNotifText(`Parsed ASS file, ${nextProfile.length} profiles, ${nextEntries.length} Entries.`);
+    setNotifText(notice);
     setParsed(true);
   }
-
-  function parseTtml(dataFeed: string) {
-    const parsed = parseTlTtmlImport(dataFeed);
+  // ASS and TTML files carry their own color profiles.
+  function parseStyled(
+    parsed: ReturnType<typeof parseTlAssImport>,
+    format: string,
+    profileWord: string,
+  ) {
     if (!parsed) {
       setNotifText(t("views.watch.uploadPanel.notifTextErr"));
       return;
     }
     const nextProfile = mapProfiles(parsed.profiles);
     const nextEntries = mapEntries(parsed.entries);
-    setProfile(nextProfile);
-    setEntries(nextEntries);
-    setNotifText(
-      `Parsed TTML file, ${nextProfile.length} colour profiles, ${nextEntries.length} Entries.`,
+    showParsed(
+      nextProfile,
+      nextEntries,
+      `Parsed ${format} file, ${nextProfile.length} ${profileWord}, ${nextEntries.length} Entries.`,
     );
-    setParsed(true);
   }
   function parseSrt(dataFeed: string) {
-    const nextProfile = [
-      {
-        Name: "Profile1",
-        Prefix: "",
-        Suffix: "",
-        useCC: false,
-        CC: "#000000",
-        useOC: false,
-        OC: "#000000",
-      },
-    ];
     const nextEntries = parseSrtCues(dataFeed).map(
       ({ text: SText, startTime: Time, duration: Duration }, i) => ({
         id: `I${i}`,
@@ -150,10 +136,8 @@ function ImportFileForm({
         Profile: 0,
       }),
     );
-    setProfile(nextProfile);
-    setEntries(nextEntries);
-    setNotifText(`Parsed SRT file, ${nextEntries.length} Entries.`);
-    setParsed(true);
+    const notice = `Parsed SRT file, ${nextEntries.length} Entries.`;
+    showParsed([blankTlProfile("Profile1")], nextEntries, notice);
   }
   function clickOk() {
     onImport({ entriesData: entries, profileData: profile });

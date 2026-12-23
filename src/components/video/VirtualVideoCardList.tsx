@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { VideoCard } from "@/components/video/VideoCard";
+import { VideoCard, VideoCardMenuScope } from "@/components/video/VideoCard";
 import { cn } from "@/lib/utils";
 
 export function VirtualVideoCardList({
@@ -47,29 +47,31 @@ export function VirtualVideoCardList({
           "max-h-[min(70dvh,36rem)] [&>[data-slot=scroll-area-viewport]]:max-h-[inherit]",
       )}
     >
-      {videos.map((video: any, index: number) => (
-        <div
-          key={video.id}
-          ref={(el) => {
-            itemRefs.current[index] = el;
-          }}
-          className="relative px-1 py-1.5"
-          aria-current={index === activeIndex ? "true" : undefined}
-        >
-          <VideoCard
-            video={video}
-            includeChannel={includeChannel}
-            includeAvatar={includeAvatar}
-            hideThumbnail={hideThumbnail}
-            horizontal={horizontal}
-            active={activePlaylistItem ? index === activeIndex : video.id === activeId}
-            activePlaylistItem={activePlaylistItem}
-            disableDefaultClick={disableDefaultClick}
-            parentPlaylistId={playlist?.id || "local"}
-            {...rest}
-          />
-        </div>
-      ))}
+      <VideoCardMenuScope videos={videos}>
+        {videos.map((video: any, index: number) => (
+          <div
+            key={video.id}
+            ref={(el) => {
+              itemRefs.current[index] = el;
+            }}
+            className="relative px-1 py-1.5"
+            aria-current={index === activeIndex ? "true" : undefined}
+          >
+            <VideoCard
+              video={video}
+              includeChannel={includeChannel}
+              includeAvatar={includeAvatar}
+              hideThumbnail={hideThumbnail}
+              horizontal={horizontal}
+              active={activePlaylistItem ? index === activeIndex : video.id === activeId}
+              activePlaylistItem={activePlaylistItem}
+              disableDefaultClick={disableDefaultClick}
+              parentPlaylistId={playlist?.id || "local"}
+              {...rest}
+            />
+          </div>
+        ))}
+      </VideoCardMenuScope>
     </ScrollArea>
   );
 }

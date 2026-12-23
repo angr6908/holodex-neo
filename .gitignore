@@ -28,3 +28,8 @@ bun-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# measuring tools (scripts/perf): their own packages, certificate and results
+/scripts/perf/node_modules
+/scripts/perf/.cert
+/scripts/perf/out

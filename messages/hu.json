@@ -4,7 +4,6 @@
       "title": "A tartalom nem tölthető be",
       "textBeforeTwitter": "Hiba történt a tartalmak visszakeresése során, kérlek nézd a Twittert ",
       "textAfterTwitter": " vagy jelentsd itt:",
-      "aboutPage": "Az oldalról",
       "afterAboutPageHyperlink": ".",
       "refresh": "Frissítés",
       "hardRefreshTip": "Tipp: kényszerített frissítés/gyorsítótár törlése:"
@@ -41,17 +40,13 @@
       "settings": "Beállítások",
       "login": "Bejelentkezés",
       "logout": "Kijelentkezés",
-      "MugenClips": "MugenClips<sup>béta</sup>",
-      "accountSettings": "Fiók beállításai",
       "music": "Zene",
       "multiview": "MultiView",
-      "points": "pont",
       "playlist": "Lejátszási lista"
     },
     "videoCard": {
       "clips": "{n} Klip",
       "watching": "{arg0} néző",
-      "liveNow": "Élőben",
       "openInNewTab": "Megnyitás új lapon",
       "edit": "Szerkesztés",
       "copiedToClipboard": "Vágólapra másolva.",
@@ -82,9 +77,6 @@
       "showMore": "Továbbiak megjelenítése"
     },
     "watch": {
-      "streamingFor": "Streamelve {arg0}",
-      "nextUpInMugen": "Következik",
-      "loadingVideo": "Videó betöltése",
       "Comments": {
         "title": "Hozzászólások",
         "all": "Összes"
@@ -157,34 +149,7 @@
       "older": "Régebbiek"
     },
     "music": {
-      "clearPlaylist": "Törlés",
-      "trendingForOrg": "Népszerű {arg0}-tól/től"
-    },
-    "channelMusic": {
-      "recentSongsHeader": "Legújabb dalok",
-      "weeklyTopPlaysHeader": "Heti legjátszottabbak",
-      "trending": "Legnépszerűbb"
-    },
-    "songList": {
-      "songTitle": "Cím",
-      "songCoveredBy": "Előadó",
-      "songDuration": "Hossz",
-      "sangOnTime": "Énekelve"
-    },
-    "orgMusic": {
-      "monthlyTopForOrg": "Havi legjátszottabbak {arg0}-tól/től",
-      "weeklyTopForOrg": "Heti legjátszottabbak {arg0}-tól/től"
-    },
-    "installPrompt": {
-      "title": "Holodex telepítése",
-      "callToAction": "Videók nézése Holodexen akkor a legjobb ha a kezdőlaphoz vannak adva",
-      "notNowBtn": "Most nem",
-      "installBtn": "Telepítés",
-      "iOS": {
-        "popup": "Holodex telepítése iOS-re",
-        "afterExportIcon": "majd 'Hozzáadás a kezdőképernyőhöz'",
-        "beforeExportIcon": "Érintés"
-      }
+      "clearPlaylist": "Törlés"
     },
     "media": {
       "remove": "Eltávolítás",
@@ -192,7 +157,6 @@
       "clickSearchableTimestamp": "Időbélyeg vagy keresőkifejezés kiválasztása"
     },
     "comment": {
-      "close": "Bezárás",
       "readMore": "Bővebben"
     },
     "reportDialog": {
@@ -202,7 +166,6 @@
       "success": "Visszajelzés elküldve. Köszönjük!",
       "consider": "Gondold át a szűrő használatát és ezen jelentés elvetését",
       "reasons": {
-        "0": "Rosszul címkézett videó",
         "1": "Veszélyesen alacsony minőség/Félrevezető tartalom",
         "2": "Megsérti az oldal irányelveit vagy nem ide illő",
         "3": "Egyéb",
@@ -223,15 +186,8 @@
       "specificChannelWarningTitle": "Megjegyzés: kérlek, ne jelents csak azért, mert nem kedveled ezt a csatornát vagy nem értesz vele egyet.",
       "topicUnsetPlaceholder": "Új téma javaslata (hagyd üresen az eltávolításhoz)"
     },
-    "thirdpartycookie": {
-      "explanation": "Mert ilyenek a böngészők, néhány amelynek működése szigorú a <b>Harmadik féltől származó cookiekkal</b>, vagy amelyek tiltják a <kbd>YouTube.com</kbd> cookiekat, nehézségeket okozhatnak a bejelentkezéssel / Youtube chat használatával. <br /><br /> Ez ellen tehetsz ha fehérlistára teszed a <kbd>Youtube.com</kbd>-ot a harmadik fél cookie blokkolókban, vagy lejjebb véve a cookie védelmet / biztonsági szintet a <kbd>Holodex.net</kbd>-nek. <br /><br /> Hagytunk pár oldalt, amely több információt nyújt arról, hogy hogyan csinálhatod ezt.",
-      "dialogTitle": "Youtube chat használata Holodex-en",
-      "alertText": "A böngésződ biztonsági beállításai lehetetlenné teszik a bejelentkezést Youtube chathez. Kattints ide több infóért",
-      "neverShowAgain": "Ne mutassa többet"
-    },
     "playlist": {
       "menu": {
-        "export-playlist": "Lejátszási lista exportálása",
         "new-playlist": "Új lejátszási lista",
         "rename-playlist": "Lejátszási lista átnevezése",
         "reset-unsaved": "Mentetlen változtatások visszaállítása",
@@ -243,16 +199,6 @@
       "video-count": "{count} videó",
       "next-video": "Következő videó",
       "error-loading": "Hiba a lejátszási lista betöltésekor. Létezik?"
-    },
-    "placeholderVideo": {
-      "discordCredit": "Esemény adat {arg0} által: {arg1}",
-      "datasourceCredit": "Esemény adat elhozva {arg0} adatforrásból.",
-      "botCredit": "Esemény adat {arg0} adatforrásból biztosítva, {arg1} által készítve.",
-      "streamPageBtn": "Stream oldal",
-      "eventPageBtn": "Esemény oldal",
-      "scheduledEvent": "Beütemezve",
-      "editorCredit": "Holodex szerkesztő által állított esemény {arg0}.",
-      "creditTitleText": "Közreműködők:"
     },
     "calendar": {
       "liveCalendar": "Élő naptár (iCal)",
@@ -381,10 +327,8 @@
     },
     "home": {
       "liveOrUpcomingHeading": "Élő / Hamarosan",
-      "recentVideosHeading": "Legújabb videók",
       "noStreams": "Nincs élő vagy bejelentett stream jelenleg",
       "recentVideoToggles": {
-        "all": "Összes",
         "official": "Korábbi streamek",
         "subber": "Klipek"
       },
@@ -394,14 +338,12 @@
         "sortBy": "Rendezés",
         "viewers": "Nézők",
         "latest": "Legújabb",
-        "uploadedBefore": "Feltöltve előtte",
         "pickDate": "Dátum kiválasztása",
         "clipLanguages": "Klipnyelvek",
         "displayMode": "Megjelenítési mód",
         "list": "Lista",
         "denseList": "Tömör lista"
-      },
-      "apiError": "Nem sikerült betölteni a videókat."
+      }
     },
     "library": {
       "savedVideosTitle": "Mentett videók",
@@ -442,56 +384,27 @@
         "official": "Streamek",
         "clip": "Klipek"
       },
-      "unsupportedQuery": "Jelenleg klipek keresése <kbd>Téma</kbd> és <kbd>Szervezet</kbd> által nem támogatott. Nem lesznek <b>klipek</b> előhozva.",
       "sortByLabel": "Rendezés",
       "typeDropdownLabel": "Tartalomtípus",
       "searching": "Keresés...",
-      "useSearchBar": "Használd a keresősávot streamek, klipek vagy csatornák kereséséhez.",
-      "sortBy": "Rendezés"
+      "useSearchBar": "Használd a keresősávot streamek, klipek vagy csatornák kereséséhez."
     },
     "settings": {
-      "title": "Beállítások",
       "darkModeLabel": "Sötét mód",
-      "darkModeMsg": "Átváltja az oldal témáját világos módról sötét módra.",
       "redirectModeLabel": "Megnyitás a YouTube-on",
       "openOnHolodexLabel": "Megnyitás a Holodex-on",
-      "redirectModeMsg": "A videó indeképére kattintva a Youtube-on nyitja meg, a videó címére kattintva a Holodex-en nyitja meg.",
       "useEnglishNameLabel": "Angol vtuber nevek",
-      "useEnglishNameMsg": "A vtuberek csatornáinak nevei angolul lesznek megjelenítve",
-      "hideVideoThumbnailsLabel": "Videó indexképek elrejtése",
-      "hideVideoThumbnailsMsg": "Elrejti a indexképeket, gyorsabb betöltést eredményez és kevesebb tekerést mobilon.",
-      "pushNotificationLabel": "Értesítések (Hamarosan)",
-      "pushNotificationMsg": "Értesítések engedélyezése a kedvenc csatornáidtól",
-      "autoplayVideoLabel": "Videók automatikus lejátszása",
-      "autoplayVideoMsg": "Videók automatikus visszajátszásának bekapcsolása",
       "scrollModeLabel": "Görgő mód",
-      "scrollModeMsg": "Görgetés/érintés használata lapozáshoz",
-      "resetAllSettings": "Minden beállítás/adat alaphelyzetbe állítása",
-      "resetAllSettingsWarning": "Minden adatod el fog veszni. Folytatod?",
-      "clipLanguageSelection": "Klipek megjelenítése az alábbi nyelveken:",
       "tlLanguageSelection": "Élő chatek fordítása az alábbi nyelveken",
       "defaultPage": "Alapértelmezett oldal",
-      "defaultPageMsg": "Ennek az oldalnak megnyitása alapértelmezettként a Holodex.net meglátogatásakor, vagy a bal fenti logóra kattintáskor.",
-      "videoFeedSettings": "Videó beállítások",
-      "siteNavigationSettings": "Oldal navigáció",
       "languageSettings": "Nyelv",
       "gridSizeLabel": "Indexkép mérete",
-      "gridSizeMsg": "Az indexkép méretének változtatása a Főoldalon/Kedvenceknél",
       "gridSize": {
         "0": "Nagy",
         "1": "Közepes",
         "2": "Kicsi"
       },
-      "hideCollabStreamsLabel": "Vendégkénti streamek elrejtése",
-      "hideCollabStreamsMsg": "Vendégkénti streamek elrejtése a kedvencek közül",
-      "hidePlaceholderStreams": "Tervezett streamek elrejtése",
-      "hidePlaceholderStreamsMsg": "Az olyan ütemezett placeholder bejegyzések elrejtése, amelyekhez még nincs lejátszható streamoldal",
-      "hideMissingStreams": "Hiányzó streamek elrejtése",
-      "hideMissingStreamsMsg": "A nem elérhető vagy szükséges Holodex-metaadatokat nélkülöző videók elrejtése",
-      "ignoredTopicsLabel": "Figyelmen kívül hagyott témák",
-      "ignoredTopicsMsg": "Elrejti a Kezdőlapból és a Kedvencekből a videókat ebben a témában",
       "theme": "Téma",
-      "moreSettings": "További beállítások",
       "systemOptions": "Rendszerbeállítások",
       "followSystemThemeLabel": "Rendszertéma követése",
       "languageOverrideActive": "{language} nyelvi felülírás aktív. Kattints a törléshez.",
@@ -499,7 +412,6 @@
         "blockedTopics": "Figyelmen kívül hagyott témák",
         "blockedTopicsDescription": "Elrejti a Kezdőlapból és a Kedvencekből a videókat ebben a témában",
         "searchTopics": "Témák keresése",
-        "clearBlockedTopics": "Ignorált témák törlése",
         "hideStreams": "Streamek elrejtése",
         "collab": "Kollab",
         "placeholder": "Helyőrző",
@@ -508,19 +420,11 @@
       "defaultTheme": "Alapértelmezett"
     },
     "app": {
-      "update_available": "Frissítés elérhető",
-      "update_btn": "Frissítés",
       "close_btn": "Bezárás",
-      "check_about_page": "Látogasd meg az Információ oldalt, hogy lásd a változásokat",
-      "nowSupportsMultiOrg": "Tipp: Itt tudod megváltoztatni az ügynökséget!",
       "loginCallToAction": "Jelentkezz be, hogy kedvenceket állíts."
-    },
-    "about": {
-      "add_my_channel": "Csatorna igénylés"
     },
     "watch": {
       "theaterMode": "Mozi mód (alt + t)",
-      "mentionIconLabel": "EMLÍTÉSEK",
       "chat": {
         "loading": "Chat betöltése...",
         "hideTLBtn": "Fordítások elrejtése",
@@ -528,7 +432,6 @@
         "TLSettingsTitle": "Fordítás beállítások",
         "showSubtitle": "Feliratok megjelenítése",
         "expandTL": "TLdex kiterjesztése",
-        "tlStart": "Üzenetek kezdete",
         "StickBottomSettingLabel": "Alulra rögzítés",
         "StickBottomSettingsDesc": "A fordító doboz Youtube chat alá helyezése",
         "showVerifiedMessages": "Ellenőrzött üzenetek megjelenítése",
@@ -537,15 +440,9 @@
         "showLocalTime": "Helyi idők mutatása",
         "tlFontSize": "Betű méret",
         "tlWindowSize": "Fordító mérete (%), 0%-on automatikus",
-        "retryBtn": "Újra",
         "status": {
-          "reconnecting": "Újracsatlakozás...",
-          "reconnectFailed": "Nem tudtunk visszacsatlakozni",
-          "notLive": "Még nem indult el az adás, kérlek próbáld újra amikor a stream 15 percre van indulástól",
-          "connectedToChat": "Csatlakozva",
-          "disconnectedToChat": "Lecsatlakozva"
+          "notLive": "Még nem indult el az adás, kérlek próbáld újra amikor a stream 15 percre van indulástól"
         },
-        "archiveNeedExtension": "Az archive chat nem működik a {arg0} bővítménnyel vagy más harmadik féltől származó bővítményekkel.",
         "hideSpoiler": "Spoiler elrejtése",
         "archiveNeedExtensionAfter": " az archivált TL chat megtekintéséhez.",
         "archiveNeedExtensionBefore": "Telepítsd a böngészőbővítményt",
@@ -568,7 +465,6 @@
         "headerEnd": "Vége",
         "headerText": "Szöveg",
         "cancelBtn": "Mégsem",
-        "okBtn": "OK",
         "notifTextErr": "NEM SIKERÜLT ELEMEZNI A FÁJLT (A FÁJL KORRUPT?)",
         "notifTextParsing": "Fájl elemzése...",
         "notifTextErrExt": "A fájlkiterjesztés nem felismerhető",
@@ -578,9 +474,7 @@
     },
     "favorites": {
       "promptForAction": "Készíts egy listát a kedvenc vtuberjeidről és láthatod az legújabb klipjeiket és adásaikat ezen az oldalon.",
-      "manageFavorites": "Kedvencek kezelése",
-      "close": "Bezárás",
-      "showall": "Összes megjelenítése"
+      "manageFavorites": "Kedvencek kezelése"
     },
     "editor": {
       "needlogin": "Be kell jelentkezned, hogy Holodex videókat és dal metaadatokat szerkessz.",
@@ -607,34 +501,22 @@
       "apikeyMsg": "Az API kulcsot a Holodex API programozott lekérdezéséhez használhatod. Csak egy kulcs felhasználónként! Miután új kulcsot kaptál, a régi lejár 0-24 órán belül.",
       "apikeyNew": "Új API kulcs kérése",
       "ownedYtChannel": "Birtokolt Youtube csatorna",
-      "futureYtcOwnerMessage": "A jövőben tervezünk több funkciót biztosítani csatorna tulajdonosoknak, mint például metaadatok szerkesztése a saját videóikhoz.",
       "linkAcc": "Másik fiók hozzáadása",
       "apikeyResetConfirm1": "Biztos vissza szeretnéd újraállítani az API kulcsod?",
       "apikeyResetConfirm2": "A régi API kulcs lejár 0-24 órán belül. Biztos visszaállítod?",
       "apikeyResetNvm": "Semmi érdekes nem történt.",
       "with": {
         "0": "Bejelentkezés Google fiókkal",
-        "1": "Bejelentkezés Discorddal",
-        "2": "Bejelentkezés Twitter fiókkal"
+        "1": "Bejelentkezés Discorddal"
       },
       "twitterMsg": {
-        "0": "A Twitter API irányelvek változások miatt a bejelentkezés Twitterrel előreláthatólag nem fog működni február 9.-e után.",
-        "1": "Jelenleg csak Twitter bejelentkezést használsz. Erősen ajánljuk, hogy más bejelentkezési módot is állíts, hogy megelőzzük a fiókból való kizárást. (Más eszközökön vagy böngésző törlés után)",
-        "2": "Ha nem tudsz belépni Holodex fiókodba Twitter felhasználóval (valamint nincs más bejelentkezési módot beállítva) kérlek keress minket Twitteren privát üzenetben vagy Discordon segítségért."
-      },
-      "username": "Felhasználónév",
-      "usernameBtn": {
-        "0": "Megváltoztatás",
-        "1": "Megerősítés",
-        "2": "Mentés"
+        "0": "A Twitter API irányelvek változások miatt a bejelentkezés Twitterrel előreláthatólag nem fog működni február 9.-e után."
       },
       "loggingIn": "Bejelentkezés..."
     },
     "multiview": {
       "confirmOverwrite": "Felülírod a meglévő elrendezést?",
       "confirmOverwriteYes": "Megerősítés",
-      "permalink": "Permalink",
-      "presets": "Előrendezések",
       "addframe": "Cella hozzáadása",
       "muteAll": "Minden némítása",
       "unmuteAll": "Minden némítás visszavonása",
@@ -645,13 +527,8 @@
       "muteOthersDetail": "Minden streamet -kivéve egyet- némít",
       "archiveSync": "Archív szinkronizáció",
       "preset": {
-        "shareOnDiscord": "Van egy jópofa elrendezésed? Használd a megosztás gombot és mutasd meg a <a href=\"https://discord.gg/jctkgHBt4b\"> Discord szerverünkön</a>!",
-        "custom": "Elrendezéseim",
-        "toggleAutoLayout": "Auto-rendezés bekapcsolása",
         "remove": "Törlés",
-        "desktop": "Asztali",
         "mobile": "Mobil",
-        "autoLayout": "Auto-kiosztás",
         "noPresets": "Nincs elérhető előbeállítás"
       },
       "presetEditor": {
@@ -673,9 +550,7 @@
       "fullScreen": "Teljes képernyő",
       "mediaControls": "Média vezérlők",
       "mediaControlsEmpty": "A lejátszott videók itt fognak megjelenni",
-      "editAutoLayout": "Auto-elrendezés szerkesztése",
       "changeLayout": "Elrendezés megváltoztatása",
-      "done": "Kész",
       "reorderLayout": "Kiosztás átrendezése",
       "reorderLayoutDetail": "Húzz ikonokat a kívánt pozícióba",
       "sync": {
@@ -691,14 +566,8 @@
       "openNavigation": "Navigáció megnyitása",
       "shareLayout": "Elrendezés megosztása"
     },
-    "mugen": {
-      "welcome": "Üdvözöllek a MugenClips-nél! Ezen az oldalon mindenki ugyan azt a véletlenszerűen kiválasztott angol Hololive klipet nézi. Együtt nézheted és chatelhetsz más Hololive rajongókkal az egész világon. Ha előretekersz és szeretnél újra egyidejűleg lenni a többiekkel, kérlek frissítsd az oldalt."
-    },
     "playlist": {
       "playlist-is-modified": "Nincs mentve",
-      "item-last-updated": "Legutóbb frissítve:",
-      "login-prompt": "Jelentkezz be, hogy egynél több lejátszási listád lehessen",
-      "new-playlist-btn-label": "Új lejátszási lista létrehozása",
       "page-heading": "A lejátszási listád:",
       "page-instruction": "Kattints egy lejátszási listára, hogy aktuálissá tedd! Mielőtt másikra váltanál, elmenteni a jobb felső sarokban levő lejátszási lista ikonban tudod.",
       "change-loss-warning": "A mentetlen változtatások el fognak veszni. Folytatod?"
@@ -734,7 +603,6 @@
     },
     "tlClient": {
       "menu": {
-        "title": "Menü",
         "setting": "TLDex szoba beállítások",
         "loadVideo": "Videók mutatása",
         "unloadVideo": "Videó elrejtése",
@@ -745,8 +613,6 @@
         "enterBtn": "Enter",
         "prefix": "Előtag",
         "suffix": "Utótag",
-        "fontColour": "Betűszín",
-        "outlineColour": "Körvonal színe",
         "localPrefix": "Nyelv tag a chaten",
         "addProfile": "Profil hozzáadása",
         "removeProfile": "Profil eltávolítása",
@@ -773,7 +639,6 @@
         "inputLabel": "Stream link"
       },
       "unloadChatTitle": "MINDEN aktív chatet lekapcsolsz?",
-      "pangram": "A gyors, barna róka átugrik a lusta kutya fölött",
       "cancelBtn": "Mégsem",
       "okBtn": "OK",
       "shortcuts": {
@@ -792,7 +657,6 @@
         "clearAll": "Script törlése",
         "exportFile": "Fájl exportálása",
         "importFile": "Fájl importálása",
-        "editorMode": "Szerkesztő mód",
         "changeCustomLink": "Egyéni link módosítása",
         "timeShift": "Időeltolás"
       },
@@ -802,22 +666,11 @@
         "headerProfile": "Profil",
         "headerText": "Szöveg",
         "setAsStart": "Beállítása kezdetnek",
-        "shiftCurrentTime": "Beállítás jelenlegi időre",
         "deleteEntry": "Beviteli adatok törlése"
-      },
-      "loadVideoPanel": {
-        "title": "Videó betöltése",
-        "inputLabel": "Stream link"
       },
       "setStartTitle": "Kezdet a kiválaszott egységtől, az összes korábbi egység törölve lesz.",
       "importFile": {
         "overwriteBtn": "Felülírás"
-      },
-      "editorModePanel": {
-        "activateMode": "Szerkesztő mód aktiválása",
-        "deactivateMode": "Kilépés szerkesztő módból",
-        "roleWarning": "Nincs elegendő felhatalmazásod",
-        "filterTranslator": "Fordító szűrése"
       },
       "timeShift": {
         "offset": "Eltolás",
@@ -900,47 +753,29 @@
         "help": "Útmutató"
       },
       "itunesLookupPlaceholder": "(Választható) Megtekintés iTunes-on",
-      "moveRight2s": "2 másodperccel jobbra mozdítás",
-      "testEnd": "Teszt hallgatás a vége előtt 3 másodperccel kezdődik.",
       "setToCurrentTime": "Beállítás jelenlegi időre ({arg0})",
-      "moveLeft2s": "2 másodperccel balra mozdítás",
       "trackNameInput": "Zene címe",
       "originalArtistInput": "Eredeti előadó",
-      "testStart": "Indítás tesztelése",
-      "startInput": "Indítás",
-      "endInput": "Hossz másodpercekben: (vége @ {arg0})",
       "inheritItunesMusic": "Időtartam beállítása iTunes-al: {arg0}",
       "listenOnAppleMusic": "Meghallgatás Apple Musicon",
       "pickItunesResult": "Válassz egy iTunes-találatot",
       "playFromHere": "Lejátszás innen",
       "timestampEditorHint": "Relatív időbélyegekkel igazítsd a zenét a videóhoz.",
       "exportSummary": "{entries} bejegyzés, {profiles} profil"
-    },
-    "exitMode": "Kilépés a szerkesztő módból",
-    "enterMode": "Videó szerkesztése"
+    }
   },
   "about": {
-    "quicklinks": "Gyors elérés",
-    "discordBtn": "Holodex Discord",
     "faq": {
-      "title": "GYIK",
       "ytchatHeader": "A Youtube chatem nincs bejelentkezve!",
       "ytchatContent": "Kérlek kapcsold ki a böngésző védelem harmadik fél cookie tiltását vagy fehérlistázd az oldalt és a youtube.com-ot, hogy elérje a harmadik fél cookiekat.",
       "ytchatFirefox": "Útmutató Firefoxhoz, más böngészőkkel hasonlóan működhet.",
       "autoplayHeader": "Nem működik az AutoPlay!",
       "autoplayContent": "Kérlek google-n keresd, hogyan kell a böngésződben engedélyezni az AutoPlay-t.",
-      "musicPlayer": "A Music Player nem működik rendesen mobil eszközökön!",
-      "musicPlayerContent": "A legtöbb iOS eszközön nem tudod kikapcsolni a képernyőd vagy bezárni a Safari-t miközben Holodex zenét játszol le. Ez a korlátozás érvényesülhet Android eszközökön is (eszköztől függően). Kérlek jelezz Discord-on, ha van ötleted jobb playback rendszer megoldásához.",
       "videoLinkage": "Hogyan bizonyosodom meg róla, hogy a videók és klipek biztosan hozzá vannak kapcsolva a vtuberekhez?",
       "videoLinkageContent": "Minden információt a leírásból szedünk. Ha klipelsz egy streamet, kérlek ne felejtsd el linkelni az eredeti streamet a leírásban. Ha egy rajongói tartalmat klipelsz, (pl. bilibili-ről), csak linkeld be az eredeti hivatalos youtube csatornát a hozzátartozó vtuberhez. Ha nem linkeled a vtuber csatornáját, akkor nem fog megjelenni a videód Holodexen, mivel minden kliphez szükséges egy link a vtuberhez aki ismert Holodexen is.",
       "quitHolodex": "Fordító vagyok és szeretném a tartalmaim eltávolítani Holodexről.\r\n",
       "quitHolodexContent": "Sajnáljuk, hogy elmész :(, kérlek jelezd ha van bármi probléma amivel segíthetnénk. Ha mindenképp szeretnéd eltávolíttatni, kérlek üzenj nekünk Discordon.",
       "favorite": {
-        "title": "Mik a Kedvencek?",
-        "Contents": {
-          "0": "A Kedvencek funkció segít, hogy a kedvenc vtuberjeidet lásd elsőként, beállíthatod a kedvenc csatornáid a szívecske ikonra kattintva",
-          "1": "Kérlek vedd figyelembe, hogy fordítók kedvencekhez adni jelenleg nem támogatott, viszont más módokon feliratkozhatsz rájuk, támogathatod őket."
-        },
         "disappear": {
           "title": "A Kedvencek listám eltűnt / Nem tudok kedvenceket hozzáadni"
         },
@@ -960,12 +795,6 @@
             "0": "iOS Safari: Látogass el az oldalra a telefonodon, kattints a felfele mutató nyilas négyzetre",
             "1": "a Safari alján, majd nyomj a \"Kezdőképernyőre\" opcióra!"
           }
-        }
-      },
-      "MugenClips": {
-        "title": "Mi az a MugenClips?",
-        "contents": {
-          "0": "MugenClips, avagy végtelen klipek, közösen nézhetsz klipeket másokkal egy folyamatosan változó készletből, melyeket sok különböző fordító csatorna készített és készít"
         }
       },
       "subber": {
@@ -993,35 +822,16 @@
     "gdpr": "GDPR és az adataim",
     "gdprContent": "Egy Google Analytics cookiet használunk, hogy nyomon tartsuk az oldal látogatóit, kizárólag elemzési célokkal. Bejelentkezés után társítjuk a közösségi fiókod felhasználónevét és ID-jét a kedvenceiddel. Ez az adat lehet az e-mail címed (Google), Discord ID vagy a Twittered illően kezelve.",
     "gdprDeletion": "A felhasználói adataid törléséhez kérlek vedd fel velünk a kapcsolatot Discordon!",
-    "feedback": "Visszajelzés/Hiba jelentés",
-    "feedbackHtml": "Létrehozhatsz egy ügyet a <a href=\"https://github.com/RiceCakess/Holodex/issues\"> Github Issue Tracker-en </a> vagy felkeresve a Holodex csapatot Discordon <br /> <br /> Reddit: <a href=\"https://www.reddit.com/user/Rice_Cakess/\"> u/Rice_cakess </a>",
-    "credits": {
-      "title": "Közreműködők",
-      "contents": {
-        "0": "Szeretnék nagy köszönetet mondani a",
-        "1": "csapatnak a munkáikért itt:",
-        "2": "A fordítóknak szintén, akik segítik a tengerentúli nézőket! Kérlek nézd meg őket!",
-        "3": "Ez egy rajongói készítésű weboldal, a rajta talált tartalmakat a Cover corp és a partnerei birtokolják. Az oldal követi a Cover corp irányelveit a",
-        "4": "Származtatott Munkavállalói Licencszerződés szerint"
-      }
-    },
-    "changelog": {
-      "title": "Változtatások"
-    },
-    "news": {
-      "title": "Újdonságok"
-    },
     "bookmarklet": {
       "title": "Könyvjelzők",
-      "description": "Húzd ezeket a könyvjelzőket a könyvjelző sávodba, hogy megnyiss egy YouTube oldalt Holodexen könnyedén:",
-      "openYoutube": "YouTube megnyitása Holodexben"
+      "openYoutube": "YouTube megnyitása Holodexben",
+      "drag": "Húzd ezt a gombot a könyvjelzősávra.",
+      "use": "Egy YouTube-videón kattints a könyvjelzőre, és a videó megnyílik a Holodexen.",
+      "showBar": "Rejtett a sáv? Nyomd meg: <keys></keys>."
     },
     "links": {
-      "browserAddon": "Böngészőbővítmény",
-      "community": "Közösség",
       "docs": "Dokumentáció",
-      "extension": "Bővítmény",
-      "repository": "Tároló"
+      "extension": "Bővítmény"
     },
     "privacy": {
       "content": {
@@ -1064,11 +874,7 @@
       "vtubers": "VTubers",
       "yesterday": "tegnap"
     },
-    "youtubeTerms": {
-      "before": "A beágyazott YouTube funkciók használatára vonatkoznak a ",
-      "link": "YouTube szolgáltatási feltételei",
-      "after": "."
-    }
+    "updated": "Frissítve: {time}"
   },
   "channelRequest": {
     "RequestType": "Kérvény típusa:",

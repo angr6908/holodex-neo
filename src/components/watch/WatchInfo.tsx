@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useLocale, useTranslations } from "next-intl";
 import { type MouseEvent, type ReactNode, useMemo } from "react";
+import { OrgLink } from "@/components/common/OrgLink";
 import { ChannelImg } from "@/components/channel/ChannelImg";
 import { ChannelSocials } from "@/components/channel/ChannelSocials";
 import { TruncatedText } from "@/components/common/TruncatedText";
@@ -12,6 +13,7 @@ import { decodeHTMLEntities, formatCount } from "@/lib/functions";
 import { Gamepad2, TwitchIcon } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 import { channelDisplayName, channelGroup, linkifyVideoTimestamps } from "@/lib/video-format";
+import { channelIntent } from "@/lib/channel-requests";
 
 type WatchInfoProps = {
   video: Record<string, any>;
@@ -30,21 +32,21 @@ function videoTitle(video: Record<string, any>, useEnglishName: boolean) {
 
 function WatchChannelMeta({
   orgText,
-  orgUrl,
+  org,
   subCountText,
   subscriberCount,
 }: {
   orgText: string | null;
-  orgUrl: string | null;
+  org: string | null;
   subCountText: string | null;
   subscriberCount?: number;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-      {orgText && orgUrl ? (
-        <Link href={orgUrl} className="no-underline hover:underline">
+      {orgText && org ? (
+        <OrgLink org={org} className="no-underline hover:underline">
           {orgText}
-        </Link>
+        </OrgLink>
       ) : null}
       {orgText && subCountText ? <span>·</span> : null}
       {subCountText ? (
@@ -142,7 +144,7 @@ export function WatchInfo({
   const chName = channelDisplayName(ch, app.settings.useEnglishName);
   const group = channelGroup(ch);
   const orgText = ch.org ? ch.org + (group ? ` / ${group}` : "") : null;
-  const orgUrl = ch.org ? `/?${new URLSearchParams({ org: ch.org })}` : null;
+
   const subCountText =
     !noSubCount && ch.subscriber_count
       ? t("component.channelInfo.subscriberCount", { n: formatCount(ch.subscriber_count, lang) })
@@ -163,13 +165,14 @@ export function WatchInfo({
             <div className="flex min-w-0 flex-col gap-0.5">
               <Link
                 href={`/channel/${ch.id}`}
+                {...channelIntent(ch.id)}
                 className="truncate text-base font-medium text-foreground no-underline hover:underline"
               >
                 {chName}
               </Link>
               <WatchChannelMeta
                 orgText={orgText}
-                orgUrl={orgUrl}
+                org={ch.org || null}
                 subCountText={subCountText}
                 subscriberCount={ch.subscriber_count}
               />

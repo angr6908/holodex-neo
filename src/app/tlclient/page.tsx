@@ -1,52 +1,40 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { toast } from "@/lib/toast";
 import { LiveTranslations } from "@/components/chat/LiveTranslations";
 import { VideoSelector } from "@/components/multiview/VideoSelector";
 import { TwitchPlayer } from "@/components/player/TwitchPlayer";
 import { YoutubePlayer } from "@/components/player/YoutubePlayer";
+import { TlLangSelect } from "@/components/tl/TlLangSelect";
+import { TlProfileLegend } from "@/components/tl/TlProfileLegend";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { TlProfileLegend } from "@/components/tl/TlProfileLegend";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogInPlace,
+  useOpenSinceStart,
+} from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { api } from "@/lib/api";
 import { openUserMenu, readJSON, writeJSON } from "@/lib/browser";
-import { CHAT_EMBED_SANDBOX, TL_LANGS, VIDEO_URL_REGEX } from "@/lib/consts";
+import { CHAT_EMBED_SANDBOX, TL_LANGS, type TlLang, VIDEO_URL_REGEX } from "@/lib/consts";
 import { getVideoIDFromUrl } from "@/lib/functions";
 import { useHostname } from "@/lib/hooks";
 import { CirclePlus, CircleX, Home, MinusCircle, Settings, XIcon } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 import { useStoredState } from "@/lib/stored-state";
-import { newTlProfileId, withTlProfileIds } from "@/lib/tl-format";
+import { withTlProfileIds } from "@/lib/tl-format";
+import { defaultTlProfiles, useTlProfileSwitcher } from "@/lib/tl-profiles";
 import { cn } from "@/lib/utils";
 
-const defaultProfile = [
-  {
-    id: "default",
-    Name: "Default",
-    Prefix: "",
-    Suffix: "",
-    useCC: false,
-    CC: "#000000",
-    useOC: false,
-    OC: "#000000",
-  },
-];
 const playerEmbedClass =
   "h-full w-full [&>div]:h-full [&>div]:w-full [&>div>iframe]:h-full [&>div>iframe]:w-full [&>iframe]:h-full [&>iframe]:w-full";
 
@@ -68,100 +56,23 @@ function chatEmbedUrl(chat: string, host: string) {
   return "";
 }
 
-const blankProfile = (name: string) => ({
-  id: newTlProfileId(),
-  Name: name,
-  Prefix: "",
-  Suffix: "",
-  useCC: false,
-  CC: "#000000",
-  useOC: false,
-  OC: "#000000",
-});
-
 // Saved TL profiles (prefix/suffix/colors), the active one, and the legend that briefly shows
 // the list whenever the active profile changes.
 function useTlProfiles() {
   const [profile, setProfile] = useStoredState<any[]>(
     "tldex-profiles",
-    defaultProfile,
+    defaultTlProfiles,
     withTlProfileIds,
   );
-  const [profileIdx, setProfileIdx] = useState(0);
-  const [profileDisplay, setProfileDisplay] = useState(false);
-  const profileDisplayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (profileDisplayTimer.current) clearTimeout(profileDisplayTimer.current);
-    },
-    [],
-  );
-
-  function showProfileList() {
-    if (!profileDisplay) setProfileDisplay(true);
-    if (profileDisplayTimer.current) clearTimeout(profileDisplayTimer.current);
-    profileDisplayTimer.current = setTimeout(() => {
-      setProfileDisplay(false);
-      profileDisplayTimer.current = null;
-    }, 3000);
-  }
-
-  // Moves the active profile one place; the default profile (index 0) stays first.
-  function swapProfile(dir: -1 | 1) {
-    if (
-      (dir === -1 && profileIdx <= 1) ||
-      (dir === 1 && (profileIdx === 0 || profileIdx >= profile.length - 1))
-    )
-      return showProfileList();
-    setProfile((prev) => {
-      const n = [...prev];
-      [n[profileIdx + dir], n[profileIdx]] = [n[profileIdx], n[profileIdx + dir]];
-      return n;
-    });
-    setProfileIdx((i) => i + dir);
-    showProfileList();
-  }
-  const up = () => {
-    setProfileIdx((i) => (i === 0 ? profile.length - 1 : i - 1));
-    showProfileList();
-  };
-  const down = (isTab: boolean) => {
-    setProfileIdx((i) => (i === profile.length - 1 ? (isTab ? 1 : 0) : i + 1));
-    showProfileList();
-  };
-  const jump = (i: number) => {
-    if (i < profile.length) setProfileIdx(i);
-    showProfileList();
-  };
-  function add(rawName: string) {
-    const name = rawName.trim() || `Profile ${profile.length}`;
-    setProfile((p) => [...p, blankProfile(name)]);
-    setProfileIdx(profile.length);
-    showProfileList();
-  }
-  function remove() {
-    if (profileIdx !== 0) {
-      setProfile((p) => p.filter((_, i) => i !== profileIdx));
-      setProfileIdx((i) => i - 1);
-    }
-    showProfileList();
-  }
+  const switcher = useTlProfileSwitcher(profile, setProfile);
+  const { profileIdx } = switcher;
   const updateField = (field: string, value: string) =>
     setProfile((p) => p.map((item, i) => (i === profileIdx ? { ...item, [field]: value } : item)));
 
   return {
+    ...switcher,
     profile,
-    profileIdx,
-    profileDisplay,
-    current: profile[profileIdx] || profile[0] || defaultProfile[0],
-    shiftUp: () => swapProfile(-1),
-    shiftDown: () => swapProfile(1),
-    up,
-    down,
-    jump,
-    add,
-    remove,
+    current: profile[profileIdx] || profile[0] || defaultTlProfiles[0],
     updateField,
   };
 }
@@ -263,7 +174,7 @@ function ChatFrame({
         </Button>
       </div>
       <iframe
-        className="h-full min-h-0 w-full flex-1"
+        className="embed-frame h-full min-h-0 w-full flex-1"
         src={chatEmbedUrl(chat, host)}
         title={chat}
         sandbox={CHAT_EMBED_SANDBOX}
@@ -381,10 +292,10 @@ function ProfileSettings({
         <Button variant="secondary" onClick={onRemoveProfile}>
           {t("views.tlClient.tlControl.removeProfile")} ({current.Name})
         </Button>
-        <Button variant="secondary" onClick={profiles.shiftUp}>
+        <Button variant="secondary" onClick={() => profiles.swap(-1)}>
           {t("views.tlClient.tlControl.shiftUp")}
         </Button>
-        <Button variant="secondary" onClick={profiles.shiftDown}>
+        <Button variant="secondary" onClick={() => profiles.swap(1)}>
           {t("views.tlClient.tlControl.shiftDown")}
         </Button>
       </div>
@@ -485,8 +396,8 @@ function SettingsPanel({
   onConfirm,
 }: {
   username?: string;
-  tlLang: any;
-  onTlLang: (lang: any) => void;
+  tlLang: TlLang;
+  onTlLang: (lang: TlLang) => void;
   mainStreamLink: string;
   onMainStreamLink: (value: string) => void;
   collabLinks: { id: number; link: string }[];
@@ -516,23 +427,7 @@ function SettingsPanel({
       </div>
       <Field className="gap-2">
         <FieldLabel htmlFor="tlclient-language">{t("views.watch.uploadPanel.tlLang")}</FieldLabel>
-        <Select
-          value={tlLang.value}
-          onValueChange={(value) =>
-            onTlLang(TL_LANGS.find((item) => item.value === value) || TL_LANGS[0])
-          }
-        >
-          <SelectTrigger id="tlclient-language" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TL_LANGS.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {`${item.text} (${item.value})`}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <TlLangSelect id="tlclient-language" value={tlLang} onChange={onTlLang} />
       </Field>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
         <Field className="flex-1 gap-2">
@@ -559,7 +454,8 @@ function SettingsPanel({
   );
 }
 
-// Panel sizes (TL chat height, video width with one / several chats), saved across visits.
+// Panel sizes (TL chat height, video width with one / several chats), saved across visits. They
+// are percentages, given to the panels as "N%": react-resizable-panels reads a number as pixels.
 function useTlLayout(chatCount: number) {
   const [tlChatPanelSize, setTlChatPanelSize] = useState(38);
   const [videoPanelWidth1, setVideoPanelWidth1] = useState(60);
@@ -633,8 +529,8 @@ function TlMainPanel({
         >
           <ResizablePanel
             id="tlclient-player"
-            defaultSize={100 - layout.tlChatPanelSize}
-            minSize={25}
+            defaultSize={`${100 - layout.tlChatPanelSize}%`}
+            minSize="25%"
             className="min-h-0"
           >
             <div id="player" className="h-full w-full overflow-hidden">
@@ -648,8 +544,8 @@ function TlMainPanel({
           <ResizableHandle withHandle />
           <ResizablePanel
             id="tlclient-translations"
-            defaultSize={layout.tlChatPanelSize}
-            minSize={20}
+            defaultSize={`${layout.tlChatPanelSize}%`}
+            minSize="20%"
             className="min-h-0"
           >
             {translations}
@@ -789,63 +685,72 @@ function TlClientDialog({
   settings: React.ReactNode;
 }) {
   const t = useTranslations();
-  return (
+  const inPlace = useOpenSinceStart(open);
+  const body = (
+    <>
+      {mode === 1 ? (
+        <ConfirmPanel
+          title={t("views.tlClient.addProfilePanel.title")}
+          onCancel={onClose}
+          onConfirm={() => {
+            profiles.add(newProfileName);
+            onClose();
+          }}
+        >
+          <Input
+            value={newProfileName}
+            placeholder={t("views.tlClient.addProfilePanel.inputLabel")}
+            onChange={(event) => onNewProfileName(event.target.value)}
+          />
+        </ConfirmPanel>
+      ) : null}
+      {mode === 2 ? (
+        <ConfirmPanel
+          title={`${t("views.tlClient.removeProfileTitle")} ${profiles.current.Name}.`}
+          onCancel={onClose}
+          onConfirm={() => {
+            profiles.remove();
+            onClose();
+          }}
+        />
+      ) : null}
+      {mode === 3 ? settings : null}
+      {mode === 4 ? (
+        <ConfirmPanel
+          title={t("views.tlClient.loadChatPanel.title")}
+          onCancel={onClose}
+          onConfirm={() => {
+            onLoadChat(chatLink);
+            onClose();
+          }}
+        >
+          <Input
+            value={chatLink}
+            placeholder={t("views.tlClient.loadChatPanel.inputLabel")}
+            onChange={(event) => onChatLink(event.target.value)}
+          />
+        </ConfirmPanel>
+      ) : null}
+      {mode === 5 ? (
+        <ConfirmPanel
+          title={t("views.tlClient.unloadChatTitle")}
+          onCancel={onClose}
+          onConfirm={() => {
+            onUnloadChats();
+            onClose();
+          }}
+        />
+      ) : null}
+    </>
+  );
+  // The setup dialog the page opens with is drawn with the page (see DialogInPlace).
+  return inPlace ? (
+    <DialogInPlace className="max-w-[600px] p-0" onOpenChange={onOpenChange}>
+      {body}
+    </DialogInPlace>
+  ) : (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[600px] p-0">
-        {mode === 1 ? (
-          <ConfirmPanel
-            title={t("views.tlClient.addProfilePanel.title")}
-            onCancel={onClose}
-            onConfirm={() => {
-              profiles.add(newProfileName);
-              onClose();
-            }}
-          >
-            <Input
-              value={newProfileName}
-              placeholder={t("views.tlClient.addProfilePanel.inputLabel")}
-              onChange={(event) => onNewProfileName(event.target.value)}
-            />
-          </ConfirmPanel>
-        ) : null}
-        {mode === 2 ? (
-          <ConfirmPanel
-            title={`${t("views.tlClient.removeProfileTitle")} ${profiles.current.Name}.`}
-            onCancel={onClose}
-            onConfirm={() => {
-              profiles.remove();
-              onClose();
-            }}
-          />
-        ) : null}
-        {mode === 3 ? settings : null}
-        {mode === 4 ? (
-          <ConfirmPanel
-            title={t("views.tlClient.loadChatPanel.title")}
-            onCancel={onClose}
-            onConfirm={() => {
-              onLoadChat(chatLink);
-              onClose();
-            }}
-          >
-            <Input
-              value={chatLink}
-              placeholder={t("views.tlClient.loadChatPanel.inputLabel")}
-              onChange={(event) => onChatLink(event.target.value)}
-            />
-          </ConfirmPanel>
-        ) : null}
-        {mode === 5 ? (
-          <ConfirmPanel
-            title={t("views.tlClient.unloadChatTitle")}
-            onCancel={onClose}
-            onConfirm={() => {
-              onUnloadChats();
-              onClose();
-            }}
-          />
-        ) : null}
-      </DialogContent>
+      <DialogContent className="max-w-[600px] p-0">{body}</DialogContent>
     </Dialog>
   );
 }
@@ -921,15 +826,7 @@ function TlFeed({
   );
 }
 
-export default function TLClientPage() {
-  return (
-    <Suspense fallback={null}>
-      <TLClient />
-    </Suspense>
-  );
-}
-
-function TLClient() {
+export default function TLClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const appStore = useAppState();
@@ -944,7 +841,7 @@ function TLClient() {
   const [modalNexus, setModalNexus] = useState(true);
   const [modalMode, setModalMode] = useState(3);
   const [addProfileNameString, setAddProfileNameString] = useState("");
-  const [TLLang, setTLLang] = useState<any>(TL_LANGS[0]);
+  const [TLLang, setTLLang] = useState<TlLang>(TL_LANGS[0]);
   const [collabLinks, setCollabLinks] = useState(() => [newCollabLink()]);
   const [videoSelectDialog, setVideoSelectDialog] = useState(false);
   const [activeChat, setActiveChat] = useState<
@@ -960,11 +857,13 @@ function TLClient() {
   const userdata = appStore.userdata;
   const { profile, profileIdx, profileDisplay } = profiles;
 
-  const reset = useEffectEvent(() => init());
+  // On mount the rest of init()'s state is already as it sets it; a new collab row there would
+  // replace the server-drawn one.
+  const verifyLogin = useEffectEvent(() => appStore.loginVerify({ bounceToLogin: true }));
   const restoreLayout = useEffectEvent(() => layout.restore());
   useEffect(() => {
     document.title = "TLClient - Holodex";
-    reset();
+    verifyLogin();
     restoreLayout();
   }, []);
 
@@ -1106,9 +1005,9 @@ function TLClient() {
       >
         <ResizablePanel
           id="tlclient-main"
-          defaultSize={hasChats ? layout.videoPanelWidth : 100}
-          minSize={hasChats ? 33 : undefined}
-          maxSize={hasChats ? 75 : undefined}
+          defaultSize={hasChats ? `${layout.videoPanelWidth}%` : "100%"}
+          minSize={hasChats ? "33%" : undefined}
+          maxSize={hasChats ? "75%" : undefined}
           className="min-h-0"
         >
           <TlMainPanel
@@ -1129,8 +1028,8 @@ function TLClient() {
         {hasChats ? (
           <ResizablePanel
             id="tlclient-chat"
-            defaultSize={100 - layout.videoPanelWidth}
-            minSize={25}
+            defaultSize={`${100 - layout.videoPanelWidth}%`}
+            minSize="25%"
             className="min-h-0"
           >
             <ChatPanel
@@ -1187,7 +1086,7 @@ function TLClient() {
         onUnloadChats={() => setActiveChat([])}
         settings={
           <SettingsPanel
-            username={userdata.user?.username}
+            username={userdata.user?.username || appStore.bootUsername || ""}
             tlLang={TLLang}
             onTlLang={(next) => {
               setTLLang(next);

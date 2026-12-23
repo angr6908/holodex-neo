@@ -19,12 +19,20 @@ export const TL_LANGS = Object.freeze([
   { text: "한국어", value: "ko" },
   { text: "Tiếng Việt", value: "vi" },
 ]);
+export type TlLang = (typeof TL_LANGS)[number];
+// An unknown value falls back to English, the first TL language.
+export const findTlLang = (value: string): TlLang =>
+  TL_LANGS.find((lang) => lang.value === value) || TL_LANGS[0];
 export const langConversion = Object.freeze({
   "lol-PEKO": "en",
   "lol-UWU": "en",
   zh: "zh-Hant",
   "zh-CN": "zh-Hans",
 });
+// The page's lang attribute, which also picks the system font for Chinese characters (see
+// .video-card-title). The "zh" messages are Traditional Chinese, so the page is marked as YouTube
+// marks its Traditional Chinese pages: a bare "zh" reads as Simplified.
+export const htmlLang = (locale: string) => (locale === "zh" ? "zh-Hant-TW" : locale);
 export const companionExtensionId = "jkdnofimdhpbhdjbcdlgnccfjjkidlgp";
 export const MESSAGE_TYPES = Object.freeze({ TOKEN: "token", FAVORITES: "favorites" });
 export const MAX_PLAYLIST_LENGTH = 500;
@@ -46,6 +54,13 @@ export const CHAT_EMBED_SANDBOX = [
   "allow-top-navigation-by-user-activation",
 ].join(" ");
 export const ALL_VTUBERS_ORG = "All Vtubers";
+// The entry the org lists start with, for every org at once.
+export const ALL_VTUBERS_ORG_ENTRY = { name: ALL_VTUBERS_ORG, short: "Vtuber", name_jp: null };
+// The request header the proxy passes the home page's `?org=` in (see proxy.ts).
+export const QUERY_ORG_HEADER = "x-holodex-query-org";
+// Asks the API route for a fresh response, never a stale one it keeps (see cachedApiGet and
+// loadFreshLiveList), for a refresh.
+export const API_FRESH_HEADER = "x-holodex-fresh";
 export const DEFAULT_ORG = "Hololive";
 
 // Source-derived from holodex-neo/src/plugins/app-i18n.ts

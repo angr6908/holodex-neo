@@ -4,7 +4,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   type MouseEvent,
-  Suspense,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -36,7 +35,7 @@ type StoredSnapshot = {
 };
 const pageCacheStore = new Map<string, Map<number, PagePayload>>();
 
-function parsePage(value: string | null | undefined) {
+export function parsePage(value: string | null | undefined) {
   return Math.max(1, Number.parseInt(value || "1", 10) || 1);
 }
 
@@ -75,8 +74,18 @@ function cachedSnapshotForPage(cacheKey: string, page: number, paginate: boolean
   return stored;
 }
 
+// Whether an infinite list is kept for the session: shown at once when it mounts.
+export const hasCachedList = (cacheKey: string) => !!readCache(cacheKey);
+
+// Whether a paginated list has `page` at hand: shown at once (and refreshed) when it mounts.
+export const hasCachedPage = (cacheKey: string, page: number) =>
+  !!cachedSnapshotForPage(cacheKey, page, true);
+
 // The next page for an infinite list restored from `cached`: its stored cursor, else the page
 // after the cached items.
+// How far below the screen an infinite list's end may come before it shows its next page.
+export const INFINITE_LOOKAHEAD_PX = 200;
+
 function nextPageFor(cached: StoredSnapshot | null, infiniteLoad: boolean, perPage: number) {
   return (
     cached?.nextPage || (cached && infiniteLoad ? Math.ceil(cached.items.length / perPage) + 1 : 1)
@@ -175,17 +184,25 @@ function usePageRequests(loadFn: GenericListLoaderProps["loadFn"], perPage: numb
 }
 
 // Spinner while the next page loads, or the error; the observed sentinel for loading more.
+// The spinner is for more of a list: its first page loads under the list's own placeholders.
 function InfiniteLoadFooter({
   sentinel,
   status,
+  hasItems,
 }: {
   sentinel: React.RefObject<HTMLDivElement | null>;
   status: number;
+  hasItems: boolean;
 }) {
   const t = useTranslations();
   return (
     <div ref={sentinel} className="flex min-h-[100px] justify-center py-4">
-      {status === STATUSES.LOADING ? <Spinner className="mt-8" /> : null}
+      {/* A page that loads within 300ms shows no spinner (as no wait that short does). */}
+      {status === STATUSES.LOADING && hasItems ? (
+        <div className="mt-8 show-after-wait">
+          <Spinner />
+        </div>
+      ) : null}
       {status === STATUSES.ERROR ? (
         <Alert variant="destructive" className="mt-4 max-w-md">
           <AlertDescription>{t("component.apiError.title")}</AlertDescription>
@@ -305,21 +322,15 @@ type GenericListLoaderProps = {
   getCachedPage?: (cacheKey: string, page: number, limit: number) => any | null | undefined;
   loadFn: (offset: number, limit: number) => Promise<any>;
   perPage?: number;
+  // An infinite list's pages shown at first from a page given from outside (getCachedPage): as
+  // many as reach past the screen and the lookahead, so the server renders them rather than the
+  // browser adding the next page just after it hydrates.
+  initialPages?: number;
   cacheKey?: string;
   children: (state: { data: any[]; isLoading: boolean; isFetching: boolean }) => React.ReactNode;
 };
 
-// The loader reads the `page` query param, so it brings its own Suspense boundary for
-// useSearchParams.
-export function GenericListLoader(props: GenericListLoaderProps) {
-  return (
-    <Suspense fallback={null}>
-      <ListLoader {...props} />
-    </Suspense>
-  );
-}
-
-function ListLoader({
+export function GenericListLoader({
   infiniteLoad = false,
   paginate = false,
   preloadAdjacent = false,
@@ -327,6 +338,7 @@ function ListLoader({
   getCachedPage,
   loadFn,
   perPage = 24,
+  initialPages = 1,
   cacheKey = "",
   children,
 }: GenericListLoaderProps) {
@@ -342,9 +354,9 @@ function ListLoader({
     if (paginate && routePage !== currentPage) setCurrentPage(routePage);
   }
   const readExternalPage = useCallback(
-    (page: number) => {
+    (page: number, pages = 1) => {
       if (!getCachedPage) return undefined;
-      const raw = getCachedPage(cacheKey, page, perPage);
+      const raw = getCachedPage(cacheKey, page, perPage * pages);
       if (raw === null || raw === undefined) return undefined;
       return extractListPayload(raw);
     },
@@ -352,8 +364,18 @@ function ListLoader({
   );
   const [initialCache] = useState<StoredSnapshot | null>(() => {
     const cached = app.hydrated ? cachedSnapshotForPage(cacheKey, currentPage, paginate) : null;
-    const external = readExternalPage(currentPage);
-    return external ? { items: external.items, total: external.total, page: currentPage } : cached;
+    const pages = infiniteLoad && currentPage === 1 ? Math.max(1, initialPages) : 1;
+    const external = readExternalPage(currentPage, pages);
+    // A page given from outside is exactly the page asked for: an infinite list goes on from the
+    // next, however many items it holds (several orgs' pages make one, see ChannelsPage).
+    return external
+      ? {
+          items: external.items,
+          total: external.total,
+          page: currentPage,
+          nextPage: currentPage + pages,
+        }
+      : cached;
   });
   const [data, setData] = useState<any[]>(initialCache?.items || []);
   const [total, setTotal] = useState<number | null>(initialCache?.total ?? null);
@@ -363,6 +385,10 @@ function ListLoader({
   const [nextPage, setNextPage] = useState(() => nextPageFor(initialCache, infiniteLoad, perPage));
   const [identifier, setIdentifier] = useState(0);
   const restoredFromCache = useRef(!!initialCache);
+  // As the list first rendered with it, also for the resets below (a new list's first pages).
+  const firstPages = useRef(Math.max(1, initialPages));
+  // The page the restored snapshot is of.
+  const restoredPage = useRef(currentPage);
   // Last committed `data`, for async loads that append to it.
   const dataRef = useRef<any[]>(data);
   const currentPageRef = useRef(currentPage);
@@ -418,7 +444,9 @@ function ListLoader({
         setIsFetching(false);
         setStatus(STATUSES.READY);
       } else {
-        setIsFetching(true);
+        // A page shown from the session's snapshot is refreshed quietly: the overlay is for
+        // another page's videos, shown while the asked-for page loads.
+        setIsFetching(!(restoredFromCache.current && page === restoredPage.current));
         setIsLoading(dataRef.current.length === 0);
         setStatus(STATUSES.LOADING);
       }
@@ -486,10 +514,14 @@ function ListLoader({
     );
     currentPageRef.current = page;
     setCurrentPage(page);
-    const external = readExternalPage(page);
+    const pages = infiniteLoad && page === 1 ? firstPages.current : 1;
+    const external = readExternalPage(page, pages);
     if (external && paginate) pageCacheRef.current.set(page, external);
+    // An infinite list kept for the session, as the lists it loads are, so going back to it
+    // shows it at once.
+    else if (external && infiniteLoad) writeCache(external.items, { nextPage: page + pages });
     const cached = external
-      ? { items: external.items, total: external.total, page }
+      ? { items: external.items, total: external.total, page, nextPage: page + pages }
       : cachedSnapshotForPage(cacheKey, page, paginate);
     if (cached) setData(cached.items);
     else if (!keepPreviousData || dataRef.current.length === 0) setData([]);
@@ -500,6 +532,7 @@ function ListLoader({
     setNextPage(nextPageFor(cached, infiniteLoad, perPage));
     setIdentifier((value) => value + 1);
     restoredFromCache.current = !!cached;
+    restoredPage.current = page;
   }, [
     cacheKey,
     infiniteLoad,
@@ -509,6 +542,7 @@ function ListLoader({
     readExternalPage,
     pageCacheRef,
     inflightRef,
+    writeCache,
   ]);
 
   // Paginated lists load whenever the page changes or the list resets. (A new `loadFn` alone
@@ -533,7 +567,7 @@ function ListLoader({
     const loadIfSentinelReached = () => {
       if (status !== STATUSES.READY || !sentinel.current) return;
       const rect = sentinel.current.getBoundingClientRect();
-      if (rect.top <= window.innerHeight + 200) void runLoad(nextPage, "infinite");
+      if (rect.top <= window.innerHeight + INFINITE_LOOKAHEAD_PX) void runLoad(nextPage, "infinite");
     };
     const scheduleLoadCheck = () => {
       if (frame) cancelAnimationFrame(frame);
@@ -544,7 +578,7 @@ function ListLoader({
         if (entries[0]?.isIntersecting && status === STATUSES.READY)
           void runLoad(nextPage, "infinite");
       },
-      { root: null, rootMargin: "200px 0px", threshold: 0 },
+      { root: null, rootMargin: `${INFINITE_LOOKAHEAD_PX}px 0px`, threshold: 0 },
     );
     observer.observe(sentinel.current);
     scheduleLoadCheck();
@@ -583,7 +617,12 @@ function ListLoader({
   );
   const nav: PaginationNav = {
     currentPage,
-    hidden: !(status === STATUSES.READY || status === STATUSES.COMPLETED || data.length > 0),
+    // Status starts out READY, so the first load is told apart by isLoading: the links would show
+    // under the loading placeholders, then hide once loading starts, then show again.
+    hidden: !(
+      data.length > 0 ||
+      (!isLoading && (status === STATUSES.READY || status === STATUSES.COMPLETED))
+    ),
     pageHref: (page) => pageUrl(pathname, searchParams, page),
     onPageClick: handlePageClick,
   };
@@ -592,10 +631,10 @@ function ListLoader({
     <div>
       {children({ data, isLoading, isFetching })}
       {infiniteLoad ? (
-        <InfiniteLoadFooter key={identifier} sentinel={sentinel} status={status} />
+        <InfiniteLoadFooter sentinel={sentinel} status={status} hasItems={data.length > 0} />
       ) : null}
       {paginate ? (
-        <div key={identifier} className="flex min-h-[100px] justify-center py-4">
+        <div className="flex min-h-[100px] justify-center py-4">
           {!pageLessMode ? (
             <NumberedPagination nav={nav} pages={pages} visiblePages={visiblePages} />
           ) : (

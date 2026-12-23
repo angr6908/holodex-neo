@@ -14,7 +14,7 @@ import { Card, CardFooter } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
-import { useDomElement } from "@/lib/hooks";
+import { usePortalTarget } from "@/lib/hooks";
 import { Captions, Maximize2 } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 import { dayjs } from "@/lib/time";
@@ -170,7 +170,7 @@ export function LiveTranslations({
     () => history.filter((m: any) => !blocked.has(m.name)),
     [history, blocked],
   );
-  const subTarget = useDomElement(video?.id ? `overlay-${video.id}` : "");
+  const subTarget = usePortalTarget(video?.id ? `overlay-${video.id}` : "");
   const toDisplay = useMemo(() => {
     if (!filtered.length || !showSub || tlClient) return [];
     const buf = filtered.slice(-2);

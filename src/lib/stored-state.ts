@@ -16,21 +16,36 @@ function readRaw(key: string) {
   }
 }
 
-function readSnapshot<T>(key: string, fallback: T, normalize?: (value: T) => T): T {
+function readSnapshot<T>(
+  key: string,
+  fallback: T,
+  normalize?: (value: T) => T,
+  serverValue?: T,
+): T {
   const raw = readRaw(key);
   const cached = snapshots.get(key);
   if (cached && cached.raw === raw) return cached.value as T;
   const parsed = readJSON(key, fallback);
-  const value = normalize ? normalize(parsed) : parsed;
+  let value = normalize ? normalize(parsed) : parsed;
+  // The value the server rendered with, when it's the stored one: the same object, so the page
+  // doesn't render again after hydrating for a copy of it.
+  if (serverValue !== undefined && JSON.stringify(value) === JSON.stringify(serverValue))
+    value = serverValue;
   snapshots.set(key, { raw, value });
   return value;
 }
 
 /**
  * Like useState, but persisted to localStorage under `key`. `fallback` and `normalize` should be
- * stable (module-level) values.
+ * stable (module-level) values. `serverValue`, if the server knows the stored value (from a
+ * cookie), is what the server render and hydration use in place of `fallback`.
  */
-export function useStoredState<T>(key: string, fallback: T, normalize?: (value: T) => T) {
+export function useStoredState<T>(
+  key: string,
+  fallback: T,
+  normalize?: (value: T) => T,
+  serverValue?: T,
+) {
   const subscribe = useCallback(
     (onChange: () => void) => {
       let keyListeners = listeners.get(key);
@@ -47,8 +62,8 @@ export function useStoredState<T>(key: string, fallback: T, normalize?: (value: 
   );
   const value = useSyncExternalStore(
     subscribe,
-    () => readSnapshot(key, fallback, normalize),
-    () => fallback,
+    () => readSnapshot(key, fallback, normalize, serverValue),
+    () => serverValue ?? fallback,
   );
   const setValue = useCallback(
     (next: SetStateAction<T>) => {

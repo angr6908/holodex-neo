@@ -1,7 +1,7 @@
 "use client";
 
 import { FastForward, Pause, Play, RefreshCw, Trash2, Volume2, VolumeX } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
@@ -29,6 +29,7 @@ import { Slider } from "@/components/ui/slider";
 import { getChannelPhoto } from "@/lib/functions";
 import { useMultiviewStore } from "@/lib/multiview-store";
 import { useOrderedMultiviewVideoCells } from "@/lib/multiview-video-cells";
+import { channelIntent } from "@/lib/channel-requests";
 
 export function MediaControls({ open }: { open?: boolean }) {
   const t = useTranslations();
@@ -64,7 +65,9 @@ export function MediaControls({ open }: { open?: boolean }) {
       </Avatar>
     );
     return channelId?.startsWith("UC") ? (
-      <Link href={`/channel/${channelId}`}>{avatar}</Link>
+      <Link href={`/channel/${channelId}`} {...channelIntent(channelId)}>
+        {avatar}
+      </Link>
     ) : (
       avatar
     );

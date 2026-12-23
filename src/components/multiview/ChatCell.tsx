@@ -17,6 +17,7 @@ import { CHAT_EMBED_SANDBOX } from "@/lib/consts";
 import { useHostname } from "@/lib/hooks";
 import { useMultiviewStore } from "@/lib/multiview-store";
 import { useAppState } from "@/lib/store";
+import { videoDataPending } from "@/lib/mv-utils";
 import { channelDisplayName } from "@/lib/video-format";
 
 function twitchChatUrl(videoId: string | undefined, hostname: string, darkMode: boolean) {
@@ -110,7 +111,10 @@ export function ChatCell({
   );
   const currentTime = videoCellId ? store.layoutContent[videoCellId]?.currentTime || 0 : 0;
   const channels = activeVideos.map((video: any, index: number) => ({
-    text: channelDisplayName(video.channel, app.settings.useEnglishName) || video.id,
+    // Empty while the video's data is on its way, rather than its ID, which the name would replace.
+    text: videoDataPending(video)
+      ? ""
+      : channelDisplayName(video.channel, app.settings.useEnglishName) || video.id,
     value: index,
   }));
   const twitchChatLink = twitchChatUrl(currentVideo?.id, hostname, app.settings.darkMode);
@@ -134,11 +138,7 @@ export function ChatCell({
 
   return (
     <div className="flex h-full max-h-full min-h-0 w-full grow basis-full shrink flex-col overflow-hidden">
-      <ChatChannelSwitcher
-        channels={channels}
-        selectedTab={selectedTab}
-        onSelect={setCurrentTab}
-      />
+      <ChatChannelSwitcher channels={channels} selectedTab={selectedTab} onSelect={setCurrentTab} />
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
         {currentVideo ? (
           currentVideo.type === "twitch" ? (
@@ -146,7 +146,7 @@ export function ChatCell({
               src={twitchChatLink}
               title={t("component.common.chat")}
               sandbox={CHAT_EMBED_SANDBOX}
-              className="h-full w-full"
+              className="embed-frame h-full w-full"
               frameBorder={0}
             />
           ) : (

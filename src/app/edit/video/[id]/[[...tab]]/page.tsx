@@ -1,409 +1,45 @@
-"use client";
+import { type ApiSeed, VIDEO_FRESH_MS, videoPath, videoStaleMs } from "@/lib/page-requests";
+import { startApiSeed, within } from "@/lib/server/api-seed";
+import { readBootState } from "@/lib/server/boot-state";
+import { EditStatus, EditVideo } from "./edit-page";
+import { Awaiting } from "@/lib/server/in-hand";
 
-import { useParams, useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { Suspense, useEffect, useRef, useState } from "react";
-import { ApiErrorMessage } from "@/components/common/ApiErrorMessage";
-import { VideoEditMentions } from "@/components/edit/VideoEditMentions";
-import { VideoEditSongs, type VideoEditSongsHandle } from "@/components/edit/VideoEditSongs";
-import { CommentSongParser } from "@/components/media/CommentSongParser";
-import { YoutubePlayer, type YoutubePlayerHandle } from "@/components/player/YoutubePlayer";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Toggle } from "@/components/ui/toggle";
-import { WatchComments } from "@/components/watch/WatchComments";
-import { WatchInfo } from "@/components/watch/WatchInfo";
-import { WatchLiveChat } from "@/components/watch/WatchLiveChat";
-import { WatchToolbar } from "@/components/watch/WatchToolbar";
-import { api } from "@/lib/api";
-import { readWatchControlsState, writeWatchControlsState } from "@/lib/browser";
-import { decodeHTMLEntities, getYTLangFromState } from "@/lib/functions";
-import * as icons from "@/lib/icons";
-import { useAppState } from "@/lib/store";
-import { fetchTopicOptions } from "@/lib/topics";
+const VIDEO_ID = /^[\w-]+$/;
 
-const TABS = Object.freeze({
-  TOPIC: "topic",
-  MUSIC: "music",
-  MENTIONS: "mentions",
-  SOURCES_CLIPS: "sources",
-});
-type TabKey = (typeof TABS)[keyof typeof TABS];
-
-const playerClass =
-  "relative aspect-video h-auto w-full overflow-hidden rounded-lg bg-background [&>div]:absolute [&>div]:inset-0 [&>div]:h-full [&>div]:w-full [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:h-full [&_iframe]:w-full";
-
-const tabFromRoute = (routeTab?: string): TabKey => {
-  const tab = routeTab?.toLowerCase();
-  return (tab && (Object.values(TABS) as string[]).includes(tab) ? tab : TABS.TOPIC) as TabKey;
-};
-
-export default function EditVideoPage() {
-  return (
-    <Suspense fallback={null}>
-      <EditVideo />
-    </Suspense>
-  );
-}
-
-const editVideoId = (id: string | undefined, v: string | null) => id || v || "";
-
-const startOffset = (t: string | null) => Number(t || 0) || 0;
-
-// The selected editor tab, following the tab in the URL (adjusted during render, so the matching
-// tab shows immediately).
-function useRouteTab(routeTab: string | undefined) {
-  const [currentTab, setCurrentTab] = useState<TabKey>(() => tabFromRoute(routeTab));
-  const [syncedRouteTab, setSyncedRouteTab] = useState(routeTab);
-  if (syncedRouteTab !== routeTab) {
-    setSyncedRouteTab(routeTab);
-    setCurrentTab(tabFromRoute(routeTab));
-  }
-  return [currentTab, setCurrentTab] as const;
-}
-
-const videoTitleText = (video: any) => (video?.title && decodeHTMLEntities(video.title)) || "";
-
-function EditStatus({ isLoading, hasError }: { isLoading: boolean; hasError: boolean }) {
-  return (
-    <div className="mx-auto flex min-h-screen w-full max-w-screen-2xl items-center justify-center px-3 pb-10 pt-(--nav-total-height,120px) sm:px-5">
-      {isLoading && !hasError ? (
-        <Card className="inline-flex flex-row items-center gap-3 px-4 py-3">
-          <Spinner />
-        </Card>
-      ) : null}
-      {hasError ? <ApiErrorMessage /> : null}
-    </div>
-  );
-}
-
-// TL and YouTube chat toggles for live/upcoming streams.
-function ChatToggles({
-  showTL,
-  onShowTL,
-  showLiveChat,
-  onShowLiveChat,
+// Opening the editor loads its video with the page, as the watch page does, so the first paint is
+// the editor rather than a loading state. A client-side navigation renders at once, with no
+// boundary whose fallback would show while the page's scripts load (the editor waits instead).
+export default async function Page({
+  params,
+  searchParams,
 }: {
-  showTL: boolean;
-  onShowTL: (value: boolean) => void;
-  showLiveChat: boolean;
-  onShowLiveChat: (value: boolean) => void;
+  params: Promise<{ id?: string }>;
+  searchParams: Promise<{ v?: string | string[] }>;
 }) {
-  const t = useTranslations();
+  const [{ id }, { v }, { isDocumentRequest }] = await Promise.all([
+    params,
+    searchParams,
+    readBootState(),
+  ]);
+  // As the client's editVideoId has it.
+  const videoId = id || (Array.isArray(v) ? v[0] : v) || "";
+  if (!isDocumentRequest || !VIDEO_ID.test(videoId))
+    return <EditVideo navigated={!isDocumentRequest} />;
+  const seed = startApiSeed(videoPath(videoId, undefined, 1), VIDEO_FRESH_MS, videoStaleMs);
   return (
-    <>
-      <Toggle
-        pressed={showTL}
-        aria-label={showTL ? t("views.watch.chat.hideTLBtn") : t("views.watch.chat.showTLBtn")}
-        onPressedChange={onShowTL}
-      >
-        <icons.TlChatIcon className="size-5" />
-      </Toggle>
-      <Toggle
-        pressed={showLiveChat}
-        aria-label={t("views.watch.chat.ytChatLabel")}
-        onPressedChange={onShowLiveChat}
-      >
-        <icons.YtChatIcon className="size-5" />
-      </Toggle>
-    </>
+    <Awaiting data={[seed.data]} fallback={<EditStatus hasError={false} />}>
+      <LoadedEdit seed={seed} />
+    </Awaiting>
   );
 }
 
-function TopicEditor({
-  value,
-  onChange,
-  topics,
-  onSave,
-}: {
-  value: string | null;
-  onChange: (value: string | null) => void;
-  topics: { value: string; text: string }[];
-  onSave: () => void;
-}) {
-  const t = useTranslations();
-  return (
-    <>
-      <div className="flex items-center gap-2 text-lg font-normal text-foreground">
-        <icons.CirclePlay className="size-5" />
-        <h2>{t("views.editor.changeTopic.title")}</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">{t("views.editor.changeTopic.info")}</p>
-      <div className="space-y-2">
-        <Label htmlFor="edit-topic-select">{t("component.search.type.topic")}</Label>
-        <Select
-          value={value || "__unset__"}
-          onValueChange={(v) => onChange(v === "__unset__" ? null : v)}
-        >
-          <SelectTrigger id="edit-topic-select" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__unset__">{t("component.search.unset")}</SelectItem>
-            {topics.map((topic) => (
-              <SelectItem key={topic.value} value={topic.value}>
-                {topic.text}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <Button type="button" onClick={onSave}>
-        {t("views.editor.changeTopic.button")}
-      </Button>
-    </>
-  );
-}
-
-// Keep the playing stream's status and start time current from chat updates.
-function mergeVideoUpdate(value: any, update: any) {
-  return {
-    ...value,
-    status: update.status,
-    start_actual:
-      typeof update.start_actual === "string" ? update.start_actual : value.start_actual,
-  };
-}
-
-function EditVideo() {
-  const params = useParams<{ id?: string; tab?: string[] }>();
-  const search = useSearchParams();
-  const t = useTranslations();
-  const app = useAppState();
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-  const [video, setVideo] = useState<any>(null);
-  const [currentTab, setCurrentTab] = useRouteTab(params.tab?.[0]);
-  const [newTopic, setNewTopic] = useState<string | null>(null);
-  const [topics, setTopics] = useState<{ value: string; text: string }[]>([]);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [showTL, setShowTL] = useState(() => readWatchControlsState().showTL);
-  const [showLiveChat, setShowLiveChat] = useState(() => readWatchControlsState().showLiveChat);
-  const player = useRef<YoutubePlayerHandle | null>(null);
-  const musicEditor = useRef<VideoEditSongsHandle | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const videoId = editVideoId(params.id, search.get("v"));
-  const timeOffset = startOffset(search.get("t"));
-  const title = videoTitleText(video);
-  const isLive = !!video && ["live", "upcoming"].includes(video.status);
-  const isStream = video?.type === "stream";
-  const getLang = getYTLangFromState({ settings: { lang: app.settings.lang } });
-
-  function seekTo(time: number, playNow?: boolean, updateStartTime?: boolean) {
-    if (!player.current) return;
-    player.current.seekTo(time);
-    if (playNow) player.current.playVideo();
-    if (updateStartTime && currentTab === TABS.MUSIC) musicEditor.current?.setStartTime(time);
-  }
-
-  function setTimer() {
-    if (timer.current) clearInterval(timer.current);
-    if (!player.current) return;
-    timer.current = setInterval(async () => {
-      try {
-        const time = await player.current?.getCurrentTime?.();
-        setCurrentTime(Number(time) || 0);
-      } catch {}
-    }, 200);
-  }
-
-  function saveTopic() {
-    api.topicSet(newTopic, videoId, app.userdata.jwt);
-  }
-
-  function selectSongCandidate(timeframe: any, songdata?: any) {
-    musicEditor.current?.setSongCandidate(timeframe, songdata);
-    seekTo(timeframe.start_time, true);
-  }
-
-  useEffect(() => {
-    if (title) document.title = title;
-  }, [title]);
-  useEffect(() => {
-    const current = readWatchControlsState();
-    writeWatchControlsState({ ...current, showTL, showLiveChat });
-  }, [showTL, showLiveChat]);
-  useEffect(() => {
-    if (!videoId) {
-      setHasError(true);
-      setIsLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setIsLoading(true);
-    setHasError(false);
-    api
-      .video(videoId, null as any, 1)
-      .then(({ data }: any) => {
-        if (cancelled) return;
-        setVideo(data);
-        setIsLoading(false);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setHasError(true);
-        setIsLoading(false);
-        console.error(e);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [videoId]);
-  useEffect(() => {
-    if (currentTab !== TABS.TOPIC) return;
-    let cancelled = false;
-    fetchTopicOptions()
-      .then((options) => {
-        if (!cancelled) setTopics(options);
-      })
-      .catch(console.error);
-    return () => {
-      cancelled = true;
-    };
-  }, [currentTab]);
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-    },
-    [],
-  );
-
-  if (isLoading || hasError || !video)
-    return <EditStatus isLoading={isLoading} hasError={hasError} />;
-
-  const hasComments = !!video.comments?.length;
-  return (
-    <section className="mx-auto min-h-screen w-full max-w-screen-2xl px-3 pb-10 pt-(--nav-total-height,120px) sm:px-5">
-      {!app.userdata?.jwt ? (
-        <Alert variant="destructive" className="mb-4">
-          <AlertDescription dangerouslySetInnerHTML={{ __html: t.raw("views.editor.needlogin") }} />
-        </Alert>
-      ) : null}
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
-          {video.id ? (
-            <YoutubePlayer
-              ref={player}
-              className={playerClass}
-              videoId={video.id}
-              start={timeOffset}
-              autoplay
-              lang={getLang}
-              onReady={(p) => {
-                player.current = p;
-                setTimer();
-              }}
-            />
-          ) : null}
-
-          <WatchToolbar video={video}>
-            {isLive ? (
-              <ChatToggles
-                showTL={showTL}
-                onShowTL={setShowTL}
-                showLiveChat={showLiveChat}
-                onShowLiveChat={setShowLiveChat}
-              />
-            ) : null}
-          </WatchToolbar>
-
-          {isLive && (showTL || showLiveChat) ? (
-            <Card className="h-[480px] overflow-hidden p-0">
-              <WatchLiveChat
-                className="h-full"
-                video={video}
-                currentTime={currentTime}
-                modelValue={{ showTlChat: showTL, showYtChat: showLiveChat }}
-                onVideoUpdate={(update) => {
-                  if (!update?.status || !update?.start_actual) return;
-                  setVideo((value: any) => mergeVideoUpdate(value, update));
-                }}
-              />
-            </Card>
-          ) : null}
-
-          <WatchInfo video={video} onTimeJump={seekTo} />
-        </div>
-
-        <div className="lg:col-span-7">
-          <Card className="gap-4 p-4">
-            <Tabs value={currentTab} onValueChange={(value) => setCurrentTab(value as TabKey)}>
-              <TabsList className="h-auto flex-wrap">
-                <TabsTrigger value={TABS.TOPIC} disabled={!isStream}>
-                  {t("component.search.type.topic")}
-                </TabsTrigger>
-                <TabsTrigger value={TABS.MUSIC} disabled={!isStream}>
-                  {t("component.mainNav.music")}
-                </TabsTrigger>
-                <TabsTrigger value={TABS.MENTIONS}>
-                  {t("views.editor.channelMentions.title")}
-                </TabsTrigger>
-                <TabsTrigger value={TABS.SOURCES_CLIPS} disabled>
-                  {t("views.editor.sources.title")}
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value={TABS.TOPIC} className="space-y-4">
-                <TopicEditor
-                  value={newTopic}
-                  onChange={setNewTopic}
-                  topics={topics}
-                  onSave={saveTopic}
-                />
-              </TabsContent>
-
-              <TabsContent value={TABS.MUSIC} keepMounted className="space-y-4">
-                {hasComments ? (
-                  <CommentSongParser
-                    comments={video.comments}
-                    onSongSelected={selectSongCandidate}
-                  />
-                ) : null}
-                <VideoEditSongs
-                  id="musicEditor"
-                  ref={musicEditor}
-                  video={video}
-                  currentTime={currentTime}
-                  onTimeJump={seekTo}
-                />
-              </TabsContent>
-
-              <TabsContent value={TABS.MENTIONS}>
-                <VideoEditMentions video={video} />
-              </TabsContent>
-
-              <TabsContent value={TABS.SOURCES_CLIPS}>
-                <p className="text-sm text-muted-foreground">{t("views.editor.sources.title")}</p>
-              </TabsContent>
-            </Tabs>
-          </Card>
-
-          {hasComments ? (
-            <Card className="mt-4 max-h-[60vh] gap-0 overflow-y-auto overflow-x-hidden p-4">
-              <WatchComments
-                hideBuckets
-                defaultExpanded
-                comments={video.comments}
-                video={video}
-                limit={app.isMobile ? 5 : 0}
-                onTimeJump={seekTo}
-              />
-            </Card>
-          ) : null}
-        </div>
-      </div>
-    </section>
+// The editor with its video, or, if the video's request failed or is slow, with the request for
+// the browser to pick up.
+async function LoadedEdit({ seed }: { seed: ApiSeed }) {
+  const video = await within(seed.data);
+  return video ? (
+    <EditVideo initialVideo={video as Record<string, any>} />
+  ) : (
+    <EditVideo seeds={[seed]} />
   );
 }

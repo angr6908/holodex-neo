@@ -130,6 +130,121 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* A loading indicator that shows only once the wait has lasted 300ms: shorter waits show nothing,
+   rather than an indicator that flashes and goes. */
+@utility show-after-wait {
+  animation: show-after-wait 0s 300ms both;
+}
+@keyframes show-after-wait {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* A frame from another site: YouTube's and Twitch's chats, Twitch's player. Their pages declare no
+   color scheme (so a light one), and a frame whose scheme differs from its page's gets an opaque
+   canvas in the page's: on this dark site, a white box until their styles load and paint it dark.
+   With the scheme matched the canvas is clear, and the pane shows until the embed paints its own
+   background. */
+@utility embed-frame {
+  color-scheme: light;
+}
+
+/* The title of a video the user has watched (VideoCardTitle). Before the page hydrates, the boot
+   script's style for the videos watched so far gives their titles the same look. */
+:root {
+  --watched-title-color: color-mix(in oklab, var(--primary) 70%, transparent);
+  --watched-title-opacity: 0.6;
+}
+@layer components {
+  .watched-title {
+    color: var(--watched-title-color);
+    opacity: var(--watched-title-opacity);
+  }
+}
+
+/* A grid with as many columns as --cols-xs … --cols-xl give for the window width's breakpoint
+   (see getBreakpoint in lib/utils). Media queries pick the count, so a grid the server renders,
+   without knowing the width, already has the columns it will have in the browser. */
+@utility grid-cols-by-width {
+  grid-template-columns: repeat(var(--cols-xs), minmax(0, 1fr));
+  @media (width >= 600px) {
+    grid-template-columns: repeat(var(--cols-sm), minmax(0, 1fr));
+  }
+  @media (width >= 960px) {
+    grid-template-columns: repeat(var(--cols-md), minmax(0, 1fr));
+  }
+  @media (width >= 1264px) {
+    grid-template-columns: repeat(var(--cols-lg), minmax(0, 1fr));
+  }
+  @media (width >= 1904px) {
+    grid-template-columns: repeat(var(--cols-xl), minmax(0, 1fr));
+  }
+}
+
+/* The multiview toolbar's buttons below 600px wide, where they have a row of their own (see
+   MultiviewToolbar): as many as there's room for show, in order, and More holds the rest. A
+   button takes a 40px slot (32px and its gap), and so does More while any are left over. Container
+   queries on the room the buttons share pick them, so the toolbar the server renders, without
+   knowing the width, already shows the ones it will keep. The rules go up to the page's four
+   buttons. Unlayered, so they override the buttons' own display. */
+@media (width < 600px) {
+  [data-mv-overflow] {
+    container-type: inline-size;
+  }
+  [data-mv-slot] {
+    display: none;
+  }
+  @container (width >= 72px) {
+    [data-mv-slot="0"] {
+      display: inline-flex;
+    }
+  }
+  @container (width >= 112px) {
+    [data-mv-slot="1"] {
+      display: inline-flex;
+    }
+  }
+  @container (width >= 152px) {
+    [data-mv-slot="2"] {
+      display: inline-flex;
+    }
+  }
+  /* With room for every button, More has none to hold. */
+  @container (width >= 32px) {
+    [data-mv-overflow="1"] [data-mv-slot] {
+      display: inline-flex;
+    }
+    [data-mv-overflow="1"] [data-mv-more] {
+      display: none;
+    }
+  }
+  @container (width >= 72px) {
+    [data-mv-overflow="2"] [data-mv-slot] {
+      display: inline-flex;
+    }
+    [data-mv-overflow="2"] [data-mv-more] {
+      display: none;
+    }
+  }
+  @container (width >= 112px) {
+    [data-mv-overflow="3"] [data-mv-slot] {
+      display: inline-flex;
+    }
+    [data-mv-overflow="3"] [data-mv-more] {
+      display: none;
+    }
+  }
+  @container (width >= 152px) {
+    [data-mv-overflow="4"] [data-mv-slot] {
+      display: inline-flex;
+    }
+    [data-mv-overflow="4"] [data-mv-more] {
+      display: none;
+    }
+  }
+}
+
 @layer utilities {
   .font-ibm {
     font-family: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
@@ -139,20 +254,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .font-ibm-digits {
-    font-family: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
-    font-size: 0.8rem;
-    font-weight: 400;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Hide the SSR-rendered nav controls skeleton once the real interactive
-     controls are portaled in by ConnectedVideoList / ChannelsPage. Prevents
-     the filter/grid buttons from disappearing for a moment on refresh. */
-  #mainNavPageControls:has(#date-selectorfalse:not(:empty)) [data-nav-controls-skeleton],
-  #mainNavPageControls:has(#date-selectortrue:not(:empty)) [data-nav-controls-skeleton],
-  #mainNavPageControls:has(#channels-panel-portal:not(:empty)) [data-nav-controls-skeleton] {
+  /* A past stream's chat replay needs the Holodex+ extension, which only the browser knows of: the
+     boot script marks it on <html>, so the first paint shows the replay or the notice in its place,
+     as the page goes on to (see WatchLiveChat). */
+  html:not([data-archive-chat]) .archive-chat-only,
+  html[data-archive-chat] .archive-chat-missing {
     display: none;
   }
 }
@@ -179,10 +285,11 @@
     font-weight: 400;
   }
 
-  /* Video-card titles use Noto Sans JP for both Latin and CJK, so they render
-     the same regardless of the Geist UI font and the selected UI language. */
+  /* Video-card titles are set as YouTube sets its own: Roboto Medium, then Arial, then the
+     system's sans-serif. Roboto has no Japanese, so Japanese comes from the system's font for
+     the page's language, the one YouTube in the same language gets on the same device. */
   .video-card-title {
-    font-family: var(--font-noto-jp), "Noto Sans JP", sans-serif;
+    font-family: var(--font-roboto), Arial, sans-serif;
   }
 }
 

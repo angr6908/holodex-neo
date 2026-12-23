@@ -3,20 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { TlEntryRow } from "@/components/tl/ScriptEditorParts";
+import { TlLangSelect } from "@/components/tl/TlLangSelect";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { openUserMenu } from "@/lib/browser";
-import { TL_LANGS } from "@/lib/consts";
+import { TL_LANGS, type TlLang } from "@/lib/consts";
 import { FileText } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 import {
@@ -38,7 +32,7 @@ export function UploadScript({
   const [parsed, setParsed] = useState(false);
   const [entries, setEntries] = useState<any[]>([]);
   const [notif, setNotif] = useState("");
-  const [TLLang, setTLLang] = useState<any>(TL_LANGS[0]);
+  const [TLLang, setTLLang] = useState<TlLang>(TL_LANGS[0]);
   const user = app.userdata;
 
   const startTime = useMemo(() => {
@@ -173,21 +167,7 @@ export function UploadScript({
       <p className="text-sm text-muted-foreground">{notif}</p>
       <Field className="gap-2">
         <FieldLabel>{t("views.tlManager.langPick")}</FieldLabel>
-        <Select
-          value={TLLang.value}
-          onValueChange={(v) => setTLLang(TL_LANGS.find((i) => i.value === v) || TL_LANGS[0])}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TL_LANGS.map((i) => (
-              <SelectItem key={i.value} value={i.value}>
-                {`${i.text} (${i.value})`}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <TlLangSelect value={TLLang} onChange={setTLLang} />
       </Field>
       {entries.length > 0 ? (
         <div className="max-h-[40vh] overflow-auto rounded-[calc(var(--radius)+6px)] border">

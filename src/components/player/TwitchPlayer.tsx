@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { loadTwitchEmbedApi } from "@/lib/twitch-embed-api";
+import { cn } from "@/lib/utils";
 
 let pid = 0;
 
@@ -199,5 +200,6 @@ export const TwitchPlayer = forwardRef<
     return () => clearInterval(timer);
   }, [manualUpdate, onCurrentTime, onPlaybackRate, onMute, onVolume, refreshRate, handle]);
 
-  return <div id={elementId} className={className || undefined} />;
+  // Twitch's script puts its player's frame in here.
+  return <div id={elementId} className={cn("[&_iframe]:embed-frame", className)} />;
 });

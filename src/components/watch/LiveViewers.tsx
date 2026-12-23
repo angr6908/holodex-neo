@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { formatCount } from "@/lib/functions";
 import * as icons from "@/lib/icons";
@@ -31,15 +31,30 @@ const SOURCES = {
 
 // Live concurrent-viewer badge for the watch page, sourced only from the platform itself
 // (YouTube InnerTube / Twitch GQL), never Holodex. Isolated: owns its own 60s poll + state so
-// only this badge re-renders. Seeds from the last-known cache so it paints immediately, holds
-// the last good value across a miss, and pauses while the tab is hidden — never blanks/flickers.
-export function LiveViewers({ platform, id }: { platform: "youtube" | "twitch"; id: string }) {
+// only this badge re-renders. Holds the last good value across a miss, and pauses while the tab
+// is hidden — never blanks/flickers. `initial`: the count the page has (the server's, or the
+// card's the page was opened from), so the first paint shows it.
+export function LiveViewers({
+  platform,
+  id,
+  initial,
+}: {
+  platform: "youtube" | "twitch";
+  id: string;
+  initial?: number;
+}) {
   const locale = useLocale();
   const src = SOURCES[platform];
-  const [count, setCount] = useState<number | null>(() => {
+  const [count, setCount] = useState<number | null>(
+    typeof initial === "number" && initial > 0 ? initial : null,
+  );
+  // Without one, the last count this browser saw, which the server can't render with: read once
+  // the page has hydrated, before it paints.
+  useLayoutEffect(() => {
+    if (typeof initial === "number" && initial > 0) return;
     const c = src.seed([id])[id];
-    return typeof c === "number" && c > 0 ? c : null;
-  });
+    if (typeof c === "number" && c > 0) setCount(c);
+  }, [src, id, initial]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +89,7 @@ export function LiveViewers({ platform, id }: { platform: "youtube" | "twitch"; 
   return (
     <Badge variant="destructive" className="shrink-0 gap-1.5">
       <icons.BroadcastIcon className="size-3.5" />
-      <span className="font-ibm-digits">{formatCount(count, locale)}</span>
+      <span className="font-ibm">{formatCount(count, locale)}</span>
     </Badge>
   );
 }

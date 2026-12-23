@@ -4,7 +4,7 @@ import debounce from "lodash-es/debounce";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ChannelChip } from "@/components/channel/ChannelChip";
 import { ChannelSocials } from "@/components/channel/ChannelSocials";
 import { VideoListFilters } from "@/components/video/VideoListFilters";

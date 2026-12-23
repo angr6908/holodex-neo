@@ -1,19 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/common/IntentLink";
 import { useTranslations } from "next-intl";
 import { ChannelImg } from "@/components/channel/ChannelImg";
+import { ChannelTopTopics } from "@/components/channel/ChannelInfo";
 import { ChannelSocials } from "@/components/channel/ChannelSocials";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { buildSearchUrl, formatCount } from "@/lib/functions";
+import { formatCount } from "@/lib/functions";
 import * as icons from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 import { channelDisplayName, channelGroup } from "@/lib/video-format";
+import { channelIntent } from "@/lib/channel-requests";
 
 export function ChannelCard({ channel }: { channel: Record<string, any> }) {
-  const router = useRouter();
   const app = useAppState();
   const t = useTranslations();
   const channelName = channelDisplayName(channel, app.settings.useEnglishName);
@@ -24,20 +23,12 @@ export function ChannelCard({ channel }: { channel: Record<string, any> }) {
       })
     : "";
 
-  async function searchTopic(topicId: string) {
-    router.push(
-      await buildSearchUrl([
-        { type: "channel", value: channel.id, text: channel.name },
-        { type: "topic", value: topicId, text: topicId },
-      ]),
-    );
-  }
-
   if (!channel) return null;
   return (
     <Card className="group flex h-full w-full flex-col gap-0 overflow-hidden rounded-xl border border-border/60 bg-card/50 p-0 shadow-none ring-0">
       <Link
         href={`/channel/${channel.id}`}
+        {...channelIntent(channel.id)}
         className="flex flex-col items-center gap-1.5 px-3 pb-2.5 pt-4 no-underline"
       >
         <ChannelImg channel={channel} size={52} noLink />
@@ -82,25 +73,7 @@ export function ChannelCard({ channel }: { channel: Record<string, any> }) {
         ) : null}
       </div>
 
-      {channel.top_topics?.length ? (
-        <div className="flex flex-wrap items-center justify-center gap-1 px-2 pb-3">
-          {channel.top_topics.slice(0, 3).map((topic: string) => (
-            <Button
-              key={topic}
-              type="button"
-              variant="secondary"
-              size="xs"
-              onClick={(event) => {
-                event.stopPropagation();
-                event.preventDefault();
-                void searchTopic(topic);
-              }}
-            >
-              {topic}
-            </Button>
-          ))}
-        </div>
-      ) : null}
+      <ChannelTopTopics channel={channel} className="justify-center px-2 pb-3" />
 
       {/* Muted footer strip, pinned to the bottom so cards in a grid row line up. */}
       <div className="mt-auto flex items-center justify-center border-t border-border/60 bg-muted/30 px-1 py-1">

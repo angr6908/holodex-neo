@@ -5,14 +5,23 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  memo,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { CARD_AVATAR_SIZE } from "@/components/channel/avatar-size";
 import { ChannelImg } from "@/components/channel/ChannelImg";
-import { Badge } from "@/components/ui/badge";
+import { channelIntent } from "@/lib/channel-requests";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { hasWatchedSync, hasWatched as hasWatchedVideo } from "@/lib/browser";
+import { type Clock as PageClock, useClock } from "@/lib/clock";
 import * as icons from "@/lib/icons";
 import {
   AlarmClock,
@@ -29,9 +38,10 @@ import {
   YoutubeIcon,
 } from "@/lib/icons";
 import { preloadImage } from "@/lib/image-preload";
-import { loadVideoCardMenu } from "@/lib/lazy";
+import { loadReportDialog, loadVideoCardMenu, preload, useWarmWhenSettled } from "@/lib/lazy";
 import { useOptionalMultiviewStore } from "@/lib/multiview-context";
-import { useAppState } from "@/lib/store";
+import { useAppSelector, useAppState } from "@/lib/store";
+import { useTick } from "@/lib/ticker";
 import { cn } from "@/lib/utils";
 import {
   absoluteTime,
@@ -39,6 +49,7 @@ import {
   compactVideoTime,
   formattedDuration,
   videoImage,
+  videoImageSet,
   videoTitle,
   viewerCountText,
 } from "@/lib/video-format";
@@ -54,26 +65,37 @@ function externalHref(link = "") {
   return /^https?:\/\//i.test(link) ? link : `https://${link.replace(/^\/+/, "")}`;
 }
 
+// The time from the page's clock (see lib/clock), then from a ticker every `everyMs`.
+// A card's controls and badges are plain elements with the classes that apply to them, rather
+// than the shared Button and Badge: a list renders hundreds, and those carry long class lists and
+// states (variants, invalid, disabled) that cards don't use.
+const CARD_CONTROL =
+  "select-none outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px";
+// The channel's name and avatar brighten alike, 5%, on hover: each on its own or, side by side,
+// both on either's (both open the channel).
+const CHANNEL_HOVER_BRIGHTEN = "hover:brightness-105 group-hover/channel:brightness-105";
+const CARD_BADGE_BASE =
+  "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium [&>svg]:pointer-events-none [&>svg]:size-3!";
+const CARD_BADGE = `${CARD_BADGE_BASE} bg-secondary text-secondary-foreground`;
+
+function useTickingNow(everyMs: number) {
+  const clock = useClock();
+  const tick = useTick(everyMs);
+  return { now: tick ?? clock.now(), timeZone: clock.timeZone };
+}
+
 // Renders the live elapsed-duration badge text with its own 1s ticker so the rest
 // of the card never re-renders as the clock advances.
 function TickingDuration({ video, t }: { video: any; t: any }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const { now } = useTickingNow(1000);
   return <>{formattedDuration(video, t, now)}</>;
 }
 
 // Renders the upcoming-stream countdown with its own ticker so the rest of the
 // card never re-renders (and never flickers) as the time updates.
 function TickingCompactTime({ video, lang }: { video: any; lang: string }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, []);
-  const text = compactVideoTime(video, lang, now);
+  const { now, timeZone } = useTickingNow(30_000);
+  const text = compactVideoTime(video, lang, now, false, timeZone);
   // Once an upcoming stream is overdue, compactVideoTime yields "soon"; accent it
   // so the imminent state reads at a glance, coherent with how live draws the eye.
   if (text === "soon") return <span className="font-medium text-primary">{text}</span>;
@@ -123,17 +145,25 @@ function hasTlsFor(data: any, tlLang: string) {
   );
 }
 
-// Time, viewer and duration texts shared by the thumbnail badges and the meta row.
-function videoCardTimes(data: any, lang: string, t: any, displayStartTime: boolean) {
+// Time, viewer and duration texts shared by the thumbnail badges and the meta row, as of the
+// page's clock.
+function videoCardTimes(
+  data: any,
+  lang: string,
+  t: any,
+  displayStartTime: boolean,
+  clock: PageClock,
+) {
   const viewerCount = viewerCountText(data, lang);
+  const now = clock.now();
   let absoluteTimeText: string | undefined;
   return {
-    durationText: formattedDuration(data, t),
-    compactTimeText: compactVideoTime(data, lang, undefined, displayStartTime),
+    durationText: formattedDuration(data, t, now),
+    compactTimeText: compactVideoTime(data, lang, now, displayStartTime, clock.timeZone),
     // Only the time metric's tooltip (not shown for live streams) reads it, and formatting it in
     // two time zones is costly, so it's formatted on first read.
     get absoluteTimeText() {
-      absoluteTimeText ??= absoluteTime(data, lang, displayStartTime);
+      absoluteTimeText ??= absoluteTime(data, lang, displayStartTime, clock.timeZone, now);
       return absoluteTimeText;
     },
     viewerCount,
@@ -207,25 +237,33 @@ function articleClassFor({
   );
 }
 
-// Watched videos dim their title; the stored flag is read synchronously first, then confirmed
-// from the async store.
+const noSubscribe = () => () => {};
+
+// Watched videos dim their title (.watched-title). The stored flag is read synchronously, then
+// confirmed from the async store. A card the server rendered can't know it: it hydrates as not
+// watched, its title already dimmed by the boot script's style for watched videos, and is
+// rendered again with the stored flag right after.
 function useHasWatched(id: string | undefined) {
-  const [hasWatched, setHasWatched] = useState(() => hasWatchedSync(id));
+  const stored = useSyncExternalStore(
+    noSubscribe,
+    () => hasWatchedSync(id),
+    () => false,
+  );
+  const [confirmed, setConfirmed] = useState<string | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;
-    const initial = hasWatchedSync(id);
-    setHasWatched(initial);
-    if (!initial && id)
+    if (id && !hasWatchedSync(id))
       hasWatchedVideo(id)
         .then((watched) => {
-          if (!cancelled && watched) setHasWatched(true);
+          if (!cancelled && watched) setConfirmed(id);
         })
         .catch(console.error);
     return () => {
       cancelled = true;
     };
   }, [id]);
-  return [hasWatched, setHasWatched] as const;
+  const markWatched = () => setConfirmed(id);
+  return [stored || (!!id && confirmed === id), markWatched] as const;
 }
 
 function removeDragPreview(preview: React.RefObject<HTMLElement | null>) {
@@ -335,7 +373,8 @@ function useWatchPrefetch(data: any, watchLink: string, enabled: boolean, clipLa
     onFocus: prefetchRoute,
     onPointerDown: (e: React.PointerEvent) => {
       if (!enabled || e.button !== 0) return;
-      if ((e.target as Element).closest?.(".video-card-item-actions")) return;
+      // Not the actions below the card, nor its channel's buttons: they don't open the video.
+      if ((e.target as Element).closest?.(".video-card-item-actions,[data-card-channel]")) return;
       if (e.pointerType === "mouse") return press();
       clearTimeout(timer.current);
       timer.current = setTimeout(press, TOUCH_PREFETCH_DELAY_MS);
@@ -348,6 +387,8 @@ const metricPairClass =
 const metricTextOnlyClass =
   "inline-block whitespace-nowrap leading-none [backface-visibility:hidden] [transform:translateZ(0)] [will-change:transform]";
 
+// `title` may be a function, for a tooltip costly to format: it's formatted when the pointer
+// enters, before the browser shows the tooltip, rather than for every card as the list renders.
 function Metric({
   icon: Icon,
   text,
@@ -356,13 +397,21 @@ function Metric({
 }: {
   icon: AnyIcon | null;
   text: React.ReactNode;
-  title: string;
+  title: string | (() => string);
   truncate?: boolean;
 }) {
+  const lazyTitle = typeof title === "function" ? title : null;
   return (
     <span
       className={cn(Icon ? metricPairClass : metricTextOnlyClass, truncate && "truncate")}
-      title={title}
+      title={lazyTitle ? undefined : (title as string)}
+      onPointerEnter={
+        lazyTitle
+          ? (event) => {
+              event.currentTarget.title = lazyTitle();
+            }
+          : undefined
+      }
     >
       {Icon ? <Icon className="block size-3.5 shrink-0 -translate-y-[0.5px]" /> : null}
       <span className="block leading-none">{text}</span>
@@ -398,7 +447,7 @@ function StatusMetric({
             times.compactTimeText
           )
         }
-        title={times.absoluteTimeText}
+        title={() => times.absoluteTimeText}
         truncate={truncateTime}
       />
     );
@@ -417,18 +466,20 @@ function ChannelAvatarButton({
   onClick: () => void;
 }) {
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
-      className="h-auto w-auto rounded-full border-0 p-0"
+      className={`inline-flex shrink-0 rounded-full ${CHANNEL_HOVER_BRIGHTEN} ${CARD_CONTROL}`}
+      data-card-avatar
+      data-card-channel
       title={channelName}
+      {...channelIntent(channel?.id)}
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
     >
       <ChannelImg channel={channel} rounded size={size} noLink />
-    </Button>
+    </button>
   );
 }
 
@@ -449,9 +500,8 @@ function VideoCardTitle({
   isCertain: boolean;
   onOpen: () => void;
 }) {
-  const app = useAppState();
+  const gridSize = useAppSelector((app) => app.currentGridSize);
   const t = useTranslations();
-  const gridSize = app.currentGridSize;
   return (
     <div className={cn("min-h-0", denseList ? "m-0 min-w-0 flex-1 overflow-hidden" : "flex-none")}>
       {/* The card prefetches the watch route on hover, focus and press (useWatchPrefetch), so a
@@ -459,14 +509,13 @@ function VideoCardTitle({
       <Link
         href={href}
         prefetch={false}
-        lang="en"
         className={cn(
           "video-card-title select-text text-left font-medium no-underline",
           denseList
             ? "block w-full truncate text-sm leading-[1.3]"
             : // Two lines, always reserving the height of both so card rows line up.
-              "line-clamp-2 min-h-11 cursor-pointer break-words hyphens-auto",
-          hasWatched && "text-primary/70 opacity-60",
+              "line-clamp-2 min-h-11 cursor-pointer break-words",
+          hasWatched && "watched-title",
           dimmed && "grayscale opacity-30",
           !denseList &&
             (gridSize === 2 ? "text-sm" : gridSize === 1 ? "text-[0.9375rem]" : "text-base"),
@@ -547,7 +596,7 @@ function ChannelMetaRow({
           : "min-h-0 justify-between",
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      <div className="group/channel flex min-w-0 flex-1 items-center gap-1.5">
         {showAvatar ? (
           <ChannelAvatarButton
             channel={data.channel}
@@ -556,14 +605,17 @@ function ChannelMetaRow({
             onClick={onChannel}
           />
         ) : null}
-        <Button
+        <button
           type="button"
-          variant="link"
           className={cn(
-            "-ml-0.5 block h-auto min-w-0 flex-1 truncate border-0 p-0 pl-0.5 text-left text-sm font-normal leading-tight text-muted-foreground no-underline hover:text-foreground hover:no-underline",
+            "-ml-0.5 block min-w-0 flex-1 truncate rounded-lg pl-0.5 text-left text-sm font-normal leading-tight text-muted-foreground",
+            CHANNEL_HOVER_BRIGHTEN,
+            CARD_CONTROL,
             denseList && "max-w-[180px]",
           )}
           title={channelTooltip(data.channel, channelName)}
+          data-card-channel
+          {...channelIntent(data.channel?.id)}
           onClick={(e) => {
             e.stopPropagation();
             if (shouldIgnoreTextClick(e)) return;
@@ -571,7 +623,7 @@ function ChannelMetaRow({
           }}
         >
           {channelName}
-        </Button>
+        </button>
       </div>
       <div className="ml-auto flex flex-none items-center gap-1.5 whitespace-nowrap font-ibm text-sm! leading-none tabular-nums text-muted-foreground">
         <StatusMetric
@@ -668,16 +720,13 @@ function DurationBadge({ live, children }: { live: boolean; children: React.Reac
     "m-1 font-ibm font-light",
     live && "bg-live/90 text-white dark:bg-live/90 dark:text-white",
   );
-  return (
-    <Badge variant="secondary" className={durationBadgeClass}>
-      {children}
-    </Badge>
-  );
+  return <span className={cn(CARD_BADGE, durationBadgeClass)}>{children}</span>;
 }
 
 function SaveToPlaylistButton({ data }: { data: any }) {
-  const app = useAppState();
-  const hasSaved = !!app.playlist.find((v) => v.id === data?.id);
+  const hasSaved = useAppSelector((app) => app.playlist.some((v: any) => v.id === data?.id));
+  const addToPlaylist = useAppSelector((app) => app.addToPlaylist);
+  const removeFromPlaylist = useAppSelector((app) => app.removeFromPlaylist);
   return (
     <Button
       type="button"
@@ -687,8 +736,8 @@ function SaveToPlaylistButton({ data }: { data: any }) {
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (hasSaved) app.removeFromPlaylist(data.id);
-        else app.addToPlaylist(data);
+        if (hasSaved) removeFromPlaylist(data.id);
+        else addToPlaylist(data);
       }}
     >
       {hasSaved ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -698,26 +747,25 @@ function SaveToPlaylistButton({ data }: { data: any }) {
 
 // Song count, TL count/presence and duration badges for real videos.
 function VideoBadges({ data, durationNode }: { data: any; durationNode: React.ReactNode }) {
-  const app = useAppState();
+  const liveTlLang = useAppSelector((app) => app.settings.liveTlLang);
   const t = useTranslations();
   const isPast = data.status === "past";
   return (
     <div className="flex flex-col items-end">
       {data.songcount ? (
-        <Badge variant="secondary" className="m-1" title={t("component.videoCard.totalSongs")}>
+        <span className={`${CARD_BADGE} m-1`} title={t("component.videoCard.totalSongs")}>
           {data.songcount > 1 ? data.songcount : ""}
           <Music className="h-3.5 w-3.5" />
-        </Badge>
+        </span>
       ) : null}
-      {hasTlsFor(data, app.settings.liveTlLang) ? (
-        <Badge
-          variant="secondary"
-          className="m-1"
+      {hasTlsFor(data, liveTlLang) ? (
+        <span
+          className={`${CARD_BADGE} m-1`}
           title={isPast ? t("component.videoCard.totalTLs") : t("component.videoCard.tlPresence")}
         >
-          {isPast ? data.live_tl_count?.[app.settings.liveTlLang || "en"] : ""}
+          {isPast ? data.live_tl_count?.[liveTlLang || "en"] : ""}
           <icons.TlChatIcon className="h-3.5 w-3.5" />
-        </Badge>
+        </span>
       ) : null}
       {data.duration > 0 || data.start_actual ? (
         <DurationBadge live={data.status === "live"}>{durationNode}</DurationBadge>
@@ -788,9 +836,9 @@ function ThumbnailOverlay({
       <div className="flex items-start justify-between">
         <div>
           {data.topic_id && data.type !== "clip" ? (
-            <Badge variant="secondary" className="m-1.5 max-w-full truncate capitalize font-ibm">
+            <span className={`${CARD_BADGE} m-1.5 max-w-full truncate capitalize font-ibm`}>
               {data.topic_id}
-            </Badge>
+            </span>
           ) : null}
         </div>
         {!isPlaceholder ? <SaveToPlaylistButton data={data} /> : null}
@@ -798,10 +846,13 @@ function ThumbnailOverlay({
       <div className="flex min-w-0 items-end justify-between gap-2">
         <div className="min-w-0 flex-1">
           {showViewerBadge ? (
-            <Badge variant="destructive" className="m-1 gap-1" title={times.viewerLabel}>
+            <span
+              className={`${CARD_BADGE_BASE} m-1 gap-1 bg-destructive/10 text-destructive dark:bg-destructive/20`}
+              title={times.viewerLabel}
+            >
               <BroadcastIcon className="size-3.5" />
               {times.viewerCount}
-            </Badge>
+            </span>
           ) : null}
         </div>
         {!isPlaceholder ? (
@@ -821,6 +872,8 @@ function ThumbnailOverlay({
 function VideoThumbnail({
   title,
   imageSrc,
+  imageSrcSet,
+  imageSizes,
   horizontal,
   hideThumbnail,
   dimmed,
@@ -829,6 +882,8 @@ function VideoThumbnail({
 }: {
   title: string;
   imageSrc: string;
+  imageSrcSet?: string;
+  imageSizes?: string;
   horizontal: boolean;
   hideThumbnail: boolean;
   dimmed: boolean;
@@ -854,21 +909,22 @@ function VideoThumbnail({
           alt=""
         />
       ) : null}
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        className="absolute inset-0 z-0 h-full w-full rounded-none border-0 bg-transparent p-0 text-transparent hover:bg-transparent! focus-visible:ring-2 focus-visible:ring-primary"
+        className="absolute inset-0 z-0 h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-primary"
         onClick={(e) => {
           e.stopPropagation();
           onClick();
         }}
       >
         <span className="sr-only">{title}</span>
-      </Button>
+      </button>
       {children}
       {!horizontal && !hideThumbnail ? (
         <img
           src={imageSrc}
+          srcSet={imageSrcSet}
+          sizes={imageSizes}
           width="100%"
           loading="lazy"
           decoding="async"
@@ -964,7 +1020,7 @@ function VideoCardItemActions({
   );
 }
 
-export function VideoCard({
+function VideoCardContent({
   video,
   source,
   fluid = false,
@@ -973,6 +1029,8 @@ export function VideoCard({
   hideThumbnail = false,
   horizontal = false,
   colSize = 1,
+  // The card's drawn width, for its thumbnail's srcset (see gridImageSizes).
+  imageSizes,
   active = false,
   disableDefaultClick = false,
   activePlaylistItem = false,
@@ -987,26 +1045,26 @@ export function VideoCard({
   const data = source || video;
   const router = useRouter();
   const pathname = usePathname();
-  const app = useAppState();
+  const settings = useAppSelector((app) => app.settings);
+  const isMobile = useAppSelector((app) => app.isMobile);
   const multiviewStore = useOptionalMultiviewStore();
   const t = useTranslations();
   const lang = useLocale();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuResetKey, setMenuResetKey] = useState(0);
   const [hasWatched, setHasWatched] = useHasWatched(data?.id);
   const { dragging, dragProps } = useCardDrag(data);
-  const title = videoTitle(data, app.settings.useEnglishName);
-  const imageSrc = videoImage(data, { horizontal, colSize, forceJpg: true });
-  const channelName = channelDisplayName(data?.channel, app.settings.useEnglishName);
-  const shouldHideThumbnail = app.settings.hideThumbnail || hideThumbnail;
+  const title = videoTitle(data, settings.useEnglishName);
+  const imageSrc = videoImage(data, { horizontal, colSize });
+  const image = videoImageSet(data, { horizontal, colSize, sizes: imageSizes });
+  const channelName = channelDisplayName(data?.channel, settings.useEnglishName);
+  const shouldHideThumbnail = settings.hideThumbnail || hideThumbnail;
   const { watchLink, externalUrl, openExternal, titleHref } = videoCardLinks(
     data,
-    app.settings.redirectMode,
+    settings.redirectMode,
     parentPlaylistId,
   );
   const inMultiViewActiveVideos =
     inMultiViewSelector && inMultiviewLayout(multiviewStore?.activeVideos, data?.id);
-  const clipLangs = app.settings.clipLangs.join(",");
+  const clipLangs = settings.clipLangs.join(",");
   const watchPrefetch = useWatchPrefetch(
     data,
     watchLink,
@@ -1014,9 +1072,14 @@ export function VideoCard({
     clipLangs,
   );
 
+  // The same image the card's <img> picks (from its srcset, if it has one), so it isn't fetched
+  // twice.
+  const preloaded = horizontal || !image.imageSrcSet ? imageSrc : image.href;
+  const { imageSrcSet, imageSizes: sizes } = image;
   useEffect(() => {
-    if (!denseList && !shouldHideThumbnail) void preloadImage(imageSrc);
-  }, [denseList, imageSrc, shouldHideThumbnail]);
+    if (denseList || shouldHideThumbnail) return;
+    void preloadImage(preloaded, imageSrcSet ? { srcSet: imageSrcSet, sizes: sizes ?? "" } : null);
+  }, [denseList, preloaded, imageSrcSet, sizes, shouldHideThumbnail]);
 
   function goToVideo() {
     onVideoClicked?.(data);
@@ -1026,8 +1089,8 @@ export function VideoCard({
       return;
     }
     preloadWatchVideo(data, clipLangs);
-    setHasWatched(true);
-    if (pathname.startsWith("/watch") && app.isMobile) router.replace(watchLink);
+    setHasWatched();
+    if (pathname.startsWith("/watch") && isMobile) router.replace(watchLink);
     else router.push(watchLink);
   }
   function onThumbnailClicked() {
@@ -1039,12 +1102,9 @@ export function VideoCard({
     if (disableDefaultClick) return;
     router.push(`/channel/${data.channel.id}`);
   }
-  function closeContextMenu() {
-    setMenuOpen(false);
-    setMenuResetKey((key) => key + 1);
-  }
+  const clock = useClock();
   if (!data) return null;
-  const times = videoCardTimes(data, lang, t, displayStartTime);
+  const times = videoCardTimes(data, lang, t, displayStartTime, clock);
   const shellClass = cn(
     "video-card-shell flex w-full gap-0 overflow-hidden p-0 transition-all duration-200 hover:-translate-y-0.5 hover:[box-shadow:0_0_0_1px_color-mix(in_oklch,var(--color-primary)_50%,transparent),0_0_16px_color-mix(in_oklch,var(--color-primary)_15%,transparent)]",
     horizontal || denseList ? "flex-row" : "flex-col",
@@ -1052,6 +1112,7 @@ export function VideoCard({
   );
   return (
     <article
+      data-video-id={data.id}
       className={articleClassFor({ fluid, active, dragging, horizontal, denseList })}
       {...dragProps}
       {...watchPrefetch}
@@ -1067,66 +1128,61 @@ export function VideoCard({
           goToVideo();
         }}
       >
-        <ContextMenu key={menuResetKey} onOpenChange={setMenuOpen}>
-          <ContextMenuTrigger render={<Card className={shellClass} />}>
-            {!denseList ? (
-              <VideoThumbnail
-                title={title}
-                imageSrc={imageSrc}
-                horizontal={horizontal}
-                hideThumbnail={shouldHideThumbnail}
-                dimmed={inMultiViewActiveVideos}
-                onClick={onThumbnailClicked}
-              >
-                <ThumbnailOverlay
-                  data={data}
-                  times={times}
-                  includeChannel={includeChannel}
-                  horizontal={horizontal}
-                />
-              </VideoThumbnail>
-            ) : null}
-            <VideoCardText
-              denseList={denseList}
+        <Card className={shellClass}>
+          {!denseList ? (
+            <VideoThumbnail
+              title={title}
+              imageSrc={image.href}
+              imageSrcSet={image.imageSrcSet}
+              imageSizes={image.imageSizes}
               horizontal={horizontal}
-              avatar={
-                denseList && data.channel ? (
-                  <ChannelAvatarButton
-                    channel={data.channel}
-                    channelName={channelName}
-                    onClick={goToChannel}
-                  />
-                ) : null
-              }
+              hideThumbnail={shouldHideThumbnail}
+              dimmed={inMultiViewActiveVideos}
+              onClick={onThumbnailClicked}
             >
-              <VideoCardTitle
-                title={title}
-                href={titleHref}
-                denseList={denseList}
-                hasWatched={hasWatched}
-                dimmed={inMultiViewActiveVideos}
-                isCertain={isCertainVideo(data)}
-                onOpen={goToVideo}
-              />
-              <VideoCardMeta
+              <ThumbnailOverlay
                 data={data}
-                lang={lang}
                 times={times}
-                denseList={denseList}
                 includeChannel={includeChannel}
-                includeAvatar={includeAvatar}
-                channelName={channelName}
-                clipsInLang={clipsInLangCount(data, app.settings.clipLangs)}
-                onChannel={goToChannel}
+                horizontal={horizontal}
               />
-            </VideoCardText>
-          </ContextMenuTrigger>
-          {menuOpen ? (
-            <ContextMenuContent className="w-[260px]">
-              <VideoCardMenu video={data} close={closeContextMenu} />
-            </ContextMenuContent>
+            </VideoThumbnail>
           ) : null}
-        </ContextMenu>
+          <VideoCardText
+            denseList={denseList}
+            horizontal={horizontal}
+            avatar={
+              denseList && data.channel ? (
+                <ChannelAvatarButton
+                  channel={data.channel}
+                  channelName={channelName}
+                  onClick={goToChannel}
+                />
+              ) : null
+            }
+          >
+            <VideoCardTitle
+              title={title}
+              href={titleHref}
+              denseList={denseList}
+              hasWatched={hasWatched}
+              dimmed={inMultiViewActiveVideos}
+              isCertain={isCertainVideo(data)}
+              onOpen={goToVideo}
+            />
+            <VideoCardMeta
+              data={data}
+              lang={lang}
+              times={times}
+              denseList={denseList}
+              includeChannel={includeChannel}
+              includeAvatar={includeAvatar}
+              channelName={channelName}
+              clipsInLang={clipsInLangCount(data, settings.clipLangs)}
+              onChannel={goToChannel}
+            />
+          </VideoCardText>
+        </Card>
         <VideoCardItemActions
           data={data}
           denseList={denseList}
@@ -1135,5 +1191,58 @@ export function VideoCard({
         />
       </div>
     </article>
+  );
+}
+
+// A list renders again with each change to what it shows (a live poll, a sort, the store): a card
+// whose own props haven't changed doesn't, as it selects the few store fields it shows (see
+// useAppSelector).
+export const VideoCard = memo(VideoCardContent);
+
+// The context menu of a list's cards: one for the list, opened for the card it was opened on, as
+// a menu per card would cost each card a menu's state and a listener of its own, for a menu that
+// is only ever open on one card. The trigger takes no box of its own. Outside a card (a search
+// result's comments, the gaps), the browser's own menu shows, as it did.
+export function VideoCardMenuScope({
+  videos,
+  children,
+}: {
+  videos: any[];
+  children: React.ReactNode;
+}) {
+  const [menuVideo, setMenuVideo] = useState<any>(null);
+  useWarmWhenSettled(loadVideoCardMenu);
+  // The report dialog opens from the menu, so its code loads once the menu is open.
+  useEffect(() => {
+    if (menuVideo) preload(loadReportDialog);
+  }, [menuVideo]);
+  const byId = useMemo(() => new Map(videos.map((video) => [String(video.id), video])), [videos]);
+  const cardOf = (target: EventTarget | null | undefined) =>
+    byId.get(
+      (target as Element | null)?.closest?.("[data-video-id]")?.getAttribute("data-video-id") ?? "",
+    );
+  const passOutsideCards = (e: React.SyntheticEvent) => {
+    if (!cardOf(e.target)) e.stopPropagation();
+  };
+  return (
+    <ContextMenu
+      open={!!menuVideo}
+      onOpenChange={(open, details) => {
+        setMenuVideo(open ? (cardOf(details.event?.target) ?? null) : null);
+      }}
+    >
+      <ContextMenuTrigger
+        className="contents"
+        onContextMenuCapture={passOutsideCards}
+        onTouchStartCapture={passOutsideCards}
+      >
+        {children}
+      </ContextMenuTrigger>
+      {menuVideo ? (
+        <ContextMenuContent className="w-[260px]">
+          <VideoCardMenu video={menuVideo} close={() => setMenuVideo(null)} />
+        </ContextMenuContent>
+      ) : null}
+    </ContextMenu>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useMemo, useState } from "react";
 import { channelAvatarSizeClass } from "@/components/channel/avatar-size";
 import { ChannelSocials } from "@/components/channel/ChannelSocials";
@@ -10,6 +10,7 @@ import { getChannelPhoto } from "@/lib/functions";
 import { useAppState } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { channelDisplayName, channelGroup } from "@/lib/video-format";
+import { channelIntent } from "@/lib/channel-requests";
 
 export function ChannelChip({
   channel,
@@ -75,6 +76,7 @@ export function ChannelChip({
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <Link
               href={`/channel/${channel.id}`}
+              {...channelIntent(channel.id)}
               className="truncate text-sm font-medium text-foreground no-underline hover:underline"
             >
               {channelName}

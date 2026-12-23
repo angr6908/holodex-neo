@@ -4,7 +4,7 @@ import throttle from "lodash-es/throttle";
 import { FastForward, Gauge, Link, Pause, Play, Rewind, Settings, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ChannelImg } from "@/components/channel/ChannelImg";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

@@ -7,7 +7,8 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { GithubIcon } from "@/lib/icons";
 
 type ExtensionPromoCardProps = {
-  screenshot: { src: string; alt: string };
+  // The screenshot's pixel size, so its space is kept while it loads and nothing below it jumps.
+  screenshot: { src: string; alt: string; width: number; height: number };
   icon: { src: string; alt: string };
   title: string;
   featuresLabel: string;
@@ -22,11 +23,13 @@ export default function ExtensionPage() {
   }, [t]);
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-[1600px] px-3 pb-10 pt-(--nav-total-height,120px) sm:px-5 flex max-w-6xl flex-col gap-6">
+    <div className="mx-auto min-h-screen w-full max-w-6xl px-3 pb-10 pt-(--nav-total-height,120px) sm:px-5 flex flex-col gap-6">
       <ExtensionPromoCard
         screenshot={{
           src: "/img/holodex-plus/holodex-plus-screenshot.webp",
           alt: "Holodex Plus screenshot",
+          width: 1170,
+          height: 660,
         }}
         icon={{ src: "/img/holodex-plus/holodex-plus-icon.png", alt: "Holodex Plus" }}
         title={t("views.extension.title")}
@@ -45,8 +48,10 @@ export default function ExtensionPage() {
         >
           <img
             src="/img/holodex-plus/chrome-webstore.png"
+            width={206}
+            height={58}
             alt={t("views.extension.chromeWebstore")}
-            className="max-h-[50px] max-w-[180px] rounded-xl object-contain"
+            className="h-[50px] w-auto max-w-[180px] rounded-xl object-contain"
           />
         </a>
         <a
@@ -56,8 +61,10 @@ export default function ExtensionPage() {
         >
           <img
             src="/img/holodex-plus/firefox-amo.png"
+            width={172}
+            height={60}
             alt={t("views.extension.firefoxAddons")}
-            className="max-h-[50px] max-w-[145px] rounded-xl object-contain"
+            className="h-[50px] w-auto max-w-[145px] rounded-xl object-contain"
           />
         </a>
         <Button
@@ -75,17 +82,19 @@ export default function ExtensionPage() {
           <GithubIcon className="size-5" />
           {t("views.extension.installFromGithubPrefix")}
           <br />
-          {t("views.extension.installFromGithubSuffix")}
+          GitHub{t("views.extension.installFromGithubSuffix")}
         </Button>
       </ExtensionPromoCard>
 
       <ExtensionPromoCard
         screenshot={{
-          src: "https://files.raycast.com/ynzdcq6vupr1rptcwz2qd3j323f1",
+          src: "/img/raycast/raycast-screenshot.webp",
           alt: "Raycast extension screenshot",
+          width: 1200,
+          height: 750,
         }}
         icon={{
-          src: "https://imgproxy.raycast.com/RNu0jpnAtWUnMiJAdLuIvB7-gpQ5ohNPGiR3td1FigI/rs:fill:64:64/dpr:2/aHR0cHM6Ly9maWxl/cy5yYXljYXN0LmNv/bS9vb2NlNzNybGFi/a2Z5M3QwZm5weWQ1/ZnVodzZz",
+          src: "/img/raycast/raycast-extension-icon.png",
           alt: "Raycast",
         }}
         title={t("views.extension.raycast.title")}
@@ -110,13 +119,13 @@ export default function ExtensionPage() {
           className="h-[50px] px-4"
         >
           <img
-            src="https://www.raycast.com/assets/static/favicon.b9532cc.628b74797b5186d6caec6476f06179e0.png"
+            src="/img/raycast/raycast-icon.png"
             alt="Raycast"
             className="mr-2 h-8 w-8 rounded-md"
           />
           {t("views.extension.raycast.getItOnPrefix")}
           <br />
-          {t("views.extension.raycast.getItOnSuffix")}
+          Raycast Store{t("views.extension.raycast.getItOnSuffix")}
         </Button>
         <Button
           nativeButton={false}
@@ -133,7 +142,7 @@ export default function ExtensionPage() {
           <GithubIcon className="size-5" />
           {t("views.extension.installFromGithubPrefix")}
           <br />
-          {t("views.extension.installFromGithubSuffix")}
+          GitHub{t("views.extension.installFromGithubSuffix")}
         </Button>
       </ExtensionPromoCard>
     </div>
@@ -152,9 +161,15 @@ function ExtensionPromoCard({
     <Card className="overflow-hidden p-0">
       <div className="grid gap-0 md:grid-cols-2">
         <div className="border-b p-4 md:border-b-0 md:border-r md:p-6">
+          {/* The screenshots fill most of the page: loaded first, with the styles, rather than
+              queued behind them as images are, they and the page's smaller images are there by
+              its first paint. */}
           <img
+            fetchPriority="high"
             src={screenshot.src}
             alt={screenshot.alt}
+            width={screenshot.width}
+            height={screenshot.height}
             className="h-full w-full rounded-[calc(var(--radius)+4px)] object-cover"
           />
         </div>

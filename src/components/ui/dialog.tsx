@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -69,6 +70,77 @@ function DialogContent({
   );
 }
 
+// A dialog open from the page's first render, drawn in place rather than in a portal: React can't
+// render a portal on the server, so a dialog a page opens with appeared only once the page had
+// hydrated (about 640ms on a slow phone), over a page already drawn. It looks as DialogContent
+// does, without the opening animation, and closes as it does (Escape, the backdrop, the close
+// button). Later openings use Dialog (see useOpenSinceStart).
+function DialogInPlace({
+  className,
+  children,
+  showCloseButton = true,
+  onOpenChange,
+}: {
+  className?: string;
+  children?: React.ReactNode;
+  showCloseButton?: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const popup = useRef<HTMLDivElement>(null);
+  const close = useEffectEvent(() => onOpenChange(false));
+  useEffect(() => {
+    // Into the dialog, as Dialog does, unless a press made before hydration already focused
+    // something in it.
+    if (document.activeElement === document.body) popup.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <>
+      <div
+        data-slot="dialog-overlay"
+        className="fixed inset-0 isolate z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs"
+        onClick={() => onOpenChange(false)}
+      />
+      <div
+        ref={popup}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        data-slot="dialog-content"
+        className={cn(
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-sm",
+          className,
+        )}
+      >
+        {children}
+        {showCloseButton && (
+          <Button
+            variant="ghost"
+            className="absolute top-2 right-2"
+            size="icon-sm"
+            onClick={() => onOpenChange(false)}
+          >
+            <XIcon />
+            <span className="sr-only">Close</span>
+          </Button>
+        )}
+      </div>
+    </>
+  );
+}
+
+// Whether a dialog has been open since the page's first render, for DialogInPlace: once closed,
+// it opens as a Dialog.
+function useOpenSinceStart(open: boolean) {
+  const [since, setSince] = useState(open);
+  if (since && !open) setSince(false);
+  return since && open;
+}
+
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div data-slot="dialog-header" className={cn("flex flex-col gap-2", className)} {...props} />
@@ -130,8 +202,10 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogInPlace,
   DialogOverlay,
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  useOpenSinceStart,
 };

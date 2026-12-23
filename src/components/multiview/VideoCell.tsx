@@ -5,6 +5,7 @@ import { CellControl } from "@/components/multiview/CellControl";
 import { TwitchPlayer, type TwitchPlayerHandle } from "@/components/player/TwitchPlayer";
 import { YoutubePlayer, type YoutubePlayerHandle } from "@/components/player/YoutubePlayer";
 import { getYTLangFromState } from "@/lib/functions";
+import { portalTargetRef } from "@/lib/hooks";
 import { useMultiviewStore } from "@/lib/multiview-store";
 import {
   type MultiviewVideoCellHandle,
@@ -264,7 +265,7 @@ export function VideoCell({ item, onDelete }: { item: any; onDelete?: (id: strin
             onVolume={handleVolume}
           />
         )}
-        <div id={`overlay-${video.id}`} className="text-lg" />
+        <div ref={portalTargetRef(`overlay-${video.id}`)} className="text-lg" />
       </div>
       {editMode ? <CellControl onReset={refresh} onBack={resetCell} onDelete={deleteCell} /> : null}
     </div>

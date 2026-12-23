@@ -1,4 +1,5 @@
 import { TWITCH_VIDEO_URL_REGEX } from "@/lib/consts";
+import { queryString } from "@/lib/live-list";
 
 export type LayoutItem = {
   i: string;
@@ -56,6 +57,41 @@ export function encodeLayout({ layout, contents, includeVideo = false }) {
     console.error(e);
     return "error";
   }
+}
+
+// A cell whose video has no data yet: decodeLayout names a video without one by its id.
+// A video from a layout link, whose channel is a placeholder named after the video until its data
+// arrives (or turns out not to exist: `noData`).
+export const videoDataPending = (video: any) =>
+  video?.type !== "twitch" && video?.id === video?.channel?.name && !video?.noData;
+export const missingCellData = (x: Content) => x?.type === "video" && videoDataPending(x.video);
+
+const isLiveCell = (x: Content) => x?.video?.status === "live" || x?.video?.status === "upcoming";
+
+// How many videos one request for cells' video data asks for.
+const CELL_VIDEO_BATCH = 25;
+
+// The requests (API paths under /api/v2) for the video data cells need: the videos with none yet,
+// and, with `refreshLive`, live and upcoming ones. Sorted, so the server, which starts the
+// requests for a layout in the URL, asks for exactly what the page will.
+export function cellVideoPaths(content: Record<string, Content>, refreshLive = false) {
+  const ids = [
+    ...new Set(
+      Object.values(content)
+        .filter((x) => missingCellData(x) || (refreshLive && isLiveCell(x)))
+        .map((x) => x.video?.id)
+        .filter(Boolean),
+    ),
+  ].sort();
+  const paths: { ids: string[]; path: string }[] = [];
+  for (let i = 0; i < ids.length; i += CELL_VIDEO_BATCH) {
+    const batch = ids.slice(i, i + CELL_VIDEO_BATCH);
+    paths.push({
+      ids: batch,
+      path: `/videos?${queryString({ include: "live_info", id: batch.join(",") })}`,
+    });
+  }
+  return paths;
 }
 
 export function decodeLayout(encoded) {

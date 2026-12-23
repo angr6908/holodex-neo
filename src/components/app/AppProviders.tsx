@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -9,37 +8,40 @@ import { MainNav } from "@/components/nav/MainNav";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { openUserMenu, setLocaleCookie } from "@/lib/browser";
+import { ClockProvider } from "@/lib/clock";
+import { htmlLang } from "@/lib/consts";
 import type { AppBootState, HomeUiState } from "@/lib/cookie-codec";
 import { useHasBeenTrue } from "@/lib/hooks";
-import { loadReportDialog, warmLazyComponentsWhenSettled } from "@/lib/lazy";
+import { loadReportDialog, useLoadedModule } from "@/lib/lazy";
 import { AppStateProvider, useAppState } from "@/lib/store";
 import { applyThemeColor, getComputedThemeColor } from "@/lib/themes";
 import { configureDayjsLocale } from "@/lib/time";
 import { viewportBand } from "@/lib/utils";
 
-const ReportDialog = dynamic(() => loadReportDialog().then((m) => m.ReportDialog), {
-  ssr: false,
-});
-
 export function AppProviders({
   children,
   initialBootState,
   initialHomeState,
+  serverNow,
 }: {
   children: React.ReactNode;
   initialBootState?: AppBootState | null;
   initialHomeState?: HomeUiState | null;
+  // When the server rendered the page, for the times on it (see lib/clock).
+  serverNow: number;
 }) {
   return (
-    <AppStateProvider initialBootState={initialBootState} initialHomeState={initialHomeState}>
-      <LocaleRuntime />
-      <DarkModeRuntime />
-      <ThemeRuntime />
-      <ViewportRuntime />
-      <RouteQueryRuntime />
-      <AppChrome initialBootState={initialBootState} />
-      {children}
-    </AppStateProvider>
+    <ClockProvider now={serverNow} timeZone={initialBootState?.timeZone ?? "UTC"}>
+      <AppStateProvider initialBootState={initialBootState} initialHomeState={initialHomeState}>
+        <LocaleRuntime />
+        <DarkModeRuntime />
+        <ThemeRuntime />
+        <ViewportRuntime />
+        <RouteQueryRuntime />
+        <AppChrome initialBootState={initialBootState} />
+        {children}
+      </AppStateProvider>
+    </ClockProvider>
   );
 }
 
@@ -47,7 +49,7 @@ function LocaleRuntime() {
   const locale = useLocale();
   useEffect(() => {
     configureDayjsLocale(locale);
-    document.documentElement.lang = locale;
+    document.documentElement.lang = htmlLang(locale);
   }, [locale]);
   return null;
 }
@@ -135,15 +137,18 @@ function ViewportRuntime() {
       document.removeEventListener("visibilitychange", onVis);
     };
   }, [setWindowWidth, setIsMobile, setVisibilityState]);
+  // Once the store has loaded what it saved (the orgs, the user), which waits for the whole
+  // document (see its hydration effect).
+  const { hydrated } = app;
   const orgCount = app.orgs.length;
   useEffect(() => {
-    if (!orgCount) fetchOrgs();
-  }, [orgCount, fetchOrgs]);
+    if (hydrated && !orgCount) fetchOrgs();
+  }, [hydrated, orgCount, fetchOrgs]);
   // Re-validate whenever the signed-in user changes.
   const jwt = app.userdata.jwt;
   useEffect(() => {
-    loginCheck();
-  }, [jwt, loginCheck]);
+    if (hydrated) loginCheck();
+  }, [hydrated, jwt, loginCheck]);
   return null;
 }
 
@@ -234,8 +239,10 @@ function AppChrome({ initialBootState }: { initialBootState?: AppBootState | nul
   const t = useTranslations();
   const [showTwitter, setShowTwitter] = useState(false);
   const reportUsed = useHasBeenTrue(!!app.reportVideo);
-
-  useEffect(() => warmLazyComponentsWhenSettled(), []);
+  // From its loaded module (loaded as a card's menu opens), not through next/dynamic: a lazy
+  // component suspends on its first render, and React held the dialog back by its 300ms reveal
+  // throttle (345ms from the press to the dialog on a slow desktop).
+  const report = useLoadedModule(loadReportDialog, reportUsed);
 
   useEffect(() => {
     const u = app.userdata?.user;
@@ -267,7 +274,7 @@ function AppChrome({ initialBootState }: { initialBootState?: AppBootState | nul
           </AlertDescription>
         </Alert>
       ) : null}
-      {reportUsed ? <ReportDialog /> : null}
+      {report ? <report.ReportDialog /> : null}
     </>
   );
 }

@@ -2,19 +2,13 @@
 
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { TlLangSelect } from "@/components/tl/TlLangSelect";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -25,7 +19,7 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api } from "@/lib/api";
-import { TL_LANGS } from "@/lib/consts";
+import { TL_LANGS, type TlLang } from "@/lib/consts";
 import { getVideoIDFromUrl } from "@/lib/functions";
 import { useOrigin } from "@/lib/hooks";
 import { CirclePlus, MinusCircle } from "@/lib/icons";
@@ -64,7 +58,6 @@ function discordOAuthLink(hostname: string, origin: string) {
 const relayLoginMode = (hostname: string) =>
   hostname === "localhost" ? 0 : hostname === "staging.holodex.net" ? 1 : 2;
 
-const findLang = (value: string) => TL_LANGS.find((x) => x.value === value) || TL_LANGS[0];
 
 // A video link triggers relaying that video; a channel link relays the channel's current stream.
 function relayTarget(link: string) {
@@ -166,8 +159,8 @@ function LanguageSelect({
   onChange,
 }: {
   id: string;
-  value: any;
-  onChange: (lang: any) => void;
+  value: TlLang;
+  onChange: (lang: TlLang) => void;
 }) {
   const t = useTranslations();
   return (
@@ -175,18 +168,7 @@ function LanguageSelect({
       <FieldLabel className={fieldLabelClass} htmlFor={id}>
         {t("component.common.language")}
       </FieldLabel>
-      <Select value={value.value} onValueChange={(nextValue) => onChange(findLang(nextValue))}>
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {TL_LANGS.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.text} ({item.value})
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <TlLangSelect id={id} value={value} onChange={onChange} />
     </Field>
   );
 }
@@ -361,15 +343,7 @@ function NameList({
   );
 }
 
-export default function RelayBotPage() {
-  return (
-    <Suspense fallback={null}>
-      <RelayBot />
-    </Suspense>
-  );
-}
-
-function RelayBot() {
+export default function RelayBot() {
   const t = useTranslations();
   const searchParams = useSearchParams();
   const [loggedIn, setLoggedIn] = useState(false);
@@ -377,7 +351,7 @@ function RelayBot() {
   const [channels, setChannels] = useState<any[]>([]);
   const [setting, setSetting] = useState<any[]>([]);
   const [channelInpt, setChannelInpt] = useState("");
-  const [langInpt, setLangInpt] = useState<any>(TL_LANGS[0]);
+  const [langInpt, setLangInpt] = useState<TlLang>(TL_LANGS[0]);
   const [selectedGuild, setSelectedGuild] = useState(-1);
   const [selectedChannel, setSelectedChannel] = useState(-1);
   const [saveNotif, setSaveNotif] = useState("");
@@ -385,7 +359,7 @@ function RelayBot() {
   const [blacklistInput, setBlacklistInput] = useState("");
   const [whitelistInput, setWhitelistInput] = useState("");
   const [relayInput, setRelayInput] = useState("");
-  const [langRelayInput, setLangRelayInput] = useState<any>(TL_LANGS[0]);
+  const [langRelayInput, setLangRelayInput] = useState<TlLang>(TL_LANGS[0]);
   // The login link needs the page's own host, known only in the browser.
   const origin = useOrigin();
   const discordOAuth2Links = origin ? discordOAuthLink(new URL(origin).hostname, origin) : "#";

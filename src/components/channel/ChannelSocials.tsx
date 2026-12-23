@@ -59,7 +59,10 @@ function FavoriteButton({ channelId }: { channelId: string }) {
           />
         }
       >
-        <Heart className={cn("size-5", isFavorited && app.isLoggedIn && "text-primary")} />
+        <Heart
+          data-favorite-heart={channelId}
+          className={cn("size-5", isFavorited && app.isLoggedIn && "text-primary")}
+        />
       </TooltipTrigger>
       <TooltipContent>{tooltip}</TooltipContent>
     </Tooltip>

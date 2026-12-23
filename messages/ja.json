@@ -4,7 +4,6 @@
       "title": "コンテンツを読み込めませんでした",
       "textBeforeTwitter": "コンテンツの取得中にエラーが発生しました。Twitter ",
       "textAfterTwitter": " をご確認いただくか、",
-      "aboutPage": "案内ページ",
       "afterAboutPageHyperlink": "からエラーを報告してください。",
       "refresh": "更新",
       "hardRefreshTip": "ヒント: 強制再読み込み/キャッシュ削除:"
@@ -41,17 +40,13 @@
       "settings": "設定",
       "login": "ログイン",
       "logout": "ログアウト",
-      "MugenClips": "MugenClips<sup>ベータ</sup>",
-      "accountSettings": "アカウント設定",
       "music": "音楽",
       "multiview": "マルチビュー",
-      "points": "ポイント",
       "playlist": "プレイリスト"
     },
     "videoCard": {
       "clips": "{n} 本の切り抜き",
       "watching": "{arg0}人が視聴中",
-      "liveNow": "配信中",
       "openInNewTab": "新しいタブで開く",
       "edit": "編集",
       "copiedToClipboard": "リンクをクリップボードにコピーしました",
@@ -82,9 +77,6 @@
       "showMore": "もっと見る"
     },
     "watch": {
-      "streamingFor": "{arg0}分経過",
-      "nextUpInMugen": "次の動画",
-      "loadingVideo": "動画を読み込み中",
       "Comments": {
         "title": "コメント",
         "all": "すべて"
@@ -157,34 +149,7 @@
       "older": "前"
     },
     "music": {
-      "clearPlaylist": "キューを削除",
-      "trendingForOrg": "{arg0} のトレンド"
-    },
-    "channelMusic": {
-      "recentSongsHeader": "最新曲",
-      "weeklyTopPlaysHeader": "今週のトッププレイ",
-      "trending": "トレンド"
-    },
-    "songList": {
-      "songTitle": "曲名",
-      "songCoveredBy": "{arg0} が歌った曲",
-      "songDuration": "曲の長さ",
-      "sangOnTime": "配信日時"
-    },
-    "orgMusic": {
-      "monthlyTopForOrg": "{arg0}の月間トッププレイ",
-      "weeklyTopForOrg": "{arg0}の週間トッププレイ"
-    },
-    "installPrompt": {
-      "title": "Holodexをインストールしませんか?",
-      "callToAction": "Holodexをホーム画面に追加することでより便利にHolodexを使えます!",
-      "notNowBtn": "また今度",
-      "installBtn": "インストールする",
-      "iOS": {
-        "popup": "iOSにHolodexをインストール",
-        "afterExportIcon": "をタップして「ホーム画面に追加」を選択",
-        "beforeExportIcon": "共有ボタン"
-      }
+      "clearPlaylist": "キューを削除"
     },
     "media": {
       "remove": "消去",
@@ -192,7 +157,6 @@
       "clickSearchableTimestamp": "タイムスタンプまたは検索語を選択"
     },
     "comment": {
-      "close": "閉じる",
       "readMore": "続きを読む"
     },
     "reportDialog": {
@@ -202,7 +166,6 @@
       "success": "ご報告ありがとうございます。",
       "consider": "フィルターを使い、この報告を取り下げることも検討してください。",
       "reasons": {
-        "0": "タグが間違っています",
         "1": "これはミスリードを引き起こす、または低クオリティなコンテンツです。",
         "2": "これは二次創作ガイドラインに違反している、もしくは不適切なコンテンツです",
         "3": "その他",
@@ -223,15 +186,8 @@
       "specificChannelWarningTitle": "注意: そのチャンネルが嫌い、または意見が合わないという理由だけで報告しないでください。",
       "topicUnsetPlaceholder": "新しいトピックを提案（空欄にすると解除）"
     },
-    "thirdpartycookie": {
-      "explanation": "ブラウザの<b>サードパーティー Cookie</b>ポリシーによる場合や<kbd>Youtube.com</kbd>でのCookieをブロックしている場合にはYoutubeライブチャットへのログインが難しい、もしくは不可能な場合があります。 <br /><br />これはサードパーティーCookieのホワイトリストに<kbd>Youtube.com</kbd>を追加するか、ブラウザの設定から<kbd>Holodex.net</kbd>でのプライバシー設定を低レベルのものに設定することにより解決可能な場合があります。<br /><br />それに関する詳しい情報を提供しているサイトをいくつか紹介しています。",
-      "dialogTitle": "Holodex上でライブチャットを使う",
-      "alertText": "ブラウザのプライバシー設定により、Youtubeチャットへのログインができませんでした。詳しくはこちらを参照してください。",
-      "neverShowAgain": "今後警告を表示しない"
-    },
     "playlist": {
       "menu": {
-        "export-playlist": "プレイリストをエクスポート",
         "new-playlist": "新規プレイリスト",
         "rename-playlist": "プレイリストの名前を変更",
         "reset-unsaved": "保存されていない変更をリセット",
@@ -243,16 +199,6 @@
       "video-count": "{count} 本の動画",
       "next-video": "次の動画",
       "error-loading": "プレイリストの読み込みエラーです。存在していますか？"
-    },
-    "placeholderVideo": {
-      "discordCredit": "このイベントデータは {arg1} の {arg0} によって提供されました。",
-      "datasourceCredit": "このイベントデータは {arg0} データソースから取得しました。",
-      "botCredit": "このイベントデータは {arg1} が作成し、{arg0} データソースを通じて提供されました。",
-      "streamPageBtn": "配信ページ",
-      "eventPageBtn": "イベントページ",
-      "scheduledEvent": "スケジュール済み",
-      "editorCredit": "このイベントは Holodex エディターの {arg0} がセットアップしました。",
-      "creditTitleText": "クレジット:"
     },
     "calendar": {
       "liveCalendar": "配信カレンダー (iCal)",
@@ -381,10 +327,8 @@
     },
     "home": {
       "liveOrUpcomingHeading": "配信中・配信予定",
-      "recentVideosHeading": "最近の動画",
       "noStreams": "現在配信中/配信予定の動画はありません。",
       "recentVideoToggles": {
-        "all": "すべて",
         "official": "アーカイブ",
         "subber": "切り抜き"
       },
@@ -394,14 +338,12 @@
         "sortBy": "並べ替え",
         "viewers": "視聴者",
         "latest": "新しい順",
-        "uploadedBefore": "アップロード日がこれより前",
         "pickDate": "日付を選択",
         "clipLanguages": "クリップ言語",
         "displayMode": "表示モード",
         "list": "リスト",
         "denseList": "密リスト"
-      },
-      "apiError": "動画を読み込めませんでした。"
+      }
     },
     "library": {
       "savedVideosTitle": "保存した動画",
@@ -442,56 +384,27 @@
         "official": "配信",
         "clip": "クリップ"
       },
-      "unsupportedQuery": "現在<kbd>配信内容</kbd>と<kbd>所属</kbd>での検索はサポートされていません。<b>切り抜き</b>は検索結果に表示されません。",
       "sortByLabel": "並べ替え",
       "typeDropdownLabel": "コンテンツタイプ",
       "searching": "検索中...",
-      "useSearchBar": "検索バーで配信、クリップ、チャンネルを探せます。",
-      "sortBy": "並べ替え"
+      "useSearchBar": "検索バーで配信、クリップ、チャンネルを探せます。"
     },
     "settings": {
-      "title": "設定",
       "darkModeLabel": "ダークモード",
-      "darkModeMsg": "ライトモードとダークモードを切り替えます",
       "redirectModeLabel": "Youtubeで開く",
       "openOnHolodexLabel": "Holodexで開く",
-      "redirectModeMsg": "動画のサムネをクリックするとYoutubeに移動します。(タイトルをクリックする通常と変わらずHolodexで見れます。)",
       "useEnglishNameLabel": "英語名を使用する",
-      "useEnglishNameMsg": "英語圏版のチャンネル名を表示します(一部のチャンネルは対応していません)",
-      "hideVideoThumbnailsLabel": "サムネイルを非表示にする",
-      "hideVideoThumbnailsMsg": "動画のサムネイルを非表示にすることで携帯での読み込み時間を短縮し、スクロールを減らします",
-      "pushNotificationLabel": "プッシュ通知（準備中）",
-      "pushNotificationMsg": "お気に入りのチャンネルのプッシュ通知を有効にする",
-      "autoplayVideoLabel": "動画を自動再生する",
-      "autoplayVideoMsg": "動画を開くときに自動再生する",
       "scrollModeLabel": "スクロールモード",
-      "scrollModeMsg": "スクロール/タップしてページをめくる",
-      "resetAllSettings": "すべての設定やデータをリセット",
-      "resetAllSettingsWarning": "全てのデータが失われます。続行しますか？",
-      "clipLanguageSelection": "次の言語で切り抜きを表示する",
       "tlLanguageSelection": "次の言語でライブチャット翻訳を表示する",
       "defaultPage": "デフォルトページ",
-      "defaultPageMsg": "holodex.net にアクセスしたときやページ左上のロゴをクリックしたとき、デフォルトでこのページを開きます。",
-      "videoFeedSettings": "動画フィードの設定",
-      "siteNavigationSettings": "サイトナビゲーション",
       "languageSettings": "言語",
       "gridSizeLabel": "サムネイルのサイズを変更",
-      "gridSizeMsg": "ホーム/お気に入り画面で表示されるサムネイルの大きさを変更します",
       "gridSize": {
         "0": "大",
         "1": "中",
         "2": "小"
       },
-      "hideCollabStreamsLabel": "コラボ配信を表示しない",
-      "hideCollabStreamsMsg": "お気に入りページでコラボ配信を非表示にします",
-      "hidePlaceholderStreams": "プレースホルダーの配信を隠す",
-      "hidePlaceholderStreamsMsg": "まだ再生可能な配信ページがない予定プレースホルダーを非表示にします",
-      "hideMissingStreams": "欠落した配信を表示しない",
-      "hideMissingStreamsMsg": "利用できない、または必要なHolodexメタデータが不足している動画を非表示にします",
-      "ignoredTopicsLabel": "除外するトピック",
-      "ignoredTopicsMsg": "これらのトピックの動画はホームとお気に入りに表示されなくなります",
       "theme": "テーマ",
-      "moreSettings": "その他の設定",
       "systemOptions": "システム設定",
       "followSystemThemeLabel": "システムテーマに合わせる",
       "languageOverrideActive": "{language} の言語上書きが有効です。クリックすると解除します。",
@@ -499,7 +412,6 @@
         "blockedTopics": "除外するトピック",
         "blockedTopicsDescription": "これらのトピックの動画はホームとお気に入りに表示されなくなります",
         "searchTopics": "トピックを検索",
-        "clearBlockedTopics": "無視トピックをクリア",
         "hideStreams": "配信を非表示",
         "collab": "コラボ",
         "placeholder": "プレースホルダー",
@@ -508,19 +420,11 @@
       "defaultTheme": "デフォルト"
     },
     "app": {
-      "update_available": "ページの更新を利用可能です",
-      "update_btn": "アップデート",
       "close_btn": "閉じる",
-      "check_about_page": "案内ページで更新内容を確認できます",
-      "nowSupportsMultiOrg": "ヒント：ここでグループや事務所を変えることができます",
       "loginCallToAction": "自分のお気に入りを設定するにはログインしてください。"
-    },
-    "about": {
-      "add_my_channel": "チャンネルのリクエスト"
     },
     "watch": {
       "theaterMode": "シアターモード (alt + t)",
-      "mentionIconLabel": "メンション",
       "chat": {
         "loading": "チャットを読み込み中",
         "hideTLBtn": "翻訳を非表示",
@@ -528,7 +432,6 @@
         "TLSettingsTitle": "翻訳設定",
         "showSubtitle": "字幕を表示",
         "expandTL": "TLdex を広げる",
-        "tlStart": "メッセージの始まり",
         "StickBottomSettingLabel": "下部に固定",
         "StickBottomSettingsDesc": "翻訳ボックスを Youtube チャットの下に配置します",
         "showVerifiedMessages": "認証済みメッセージを表示",
@@ -537,15 +440,9 @@
         "showLocalTime": "ローカル時刻を表示",
         "tlFontSize": "フォントサイズ",
         "tlWindowSize": "翻訳済みのボックスサイズ (%)、自動で0%に設定されます",
-        "retryBtn": "リトライ",
         "status": {
-          "reconnecting": "再接続中...",
-          "reconnectFailed": "再接続に失敗しました",
-          "notLive": "配信はまだ開始されてないです。チャットは配信の予定時刻の15分前から使用可能になります。",
-          "connectedToChat": "接続されました",
-          "disconnectedToChat": "切断しました"
+          "notLive": "配信はまだ開始されてないです。チャットは配信の予定時刻の15分前から使用可能になります。"
         },
-        "archiveNeedExtension": "アーカイブのチャットは {arg0} 拡張機能または他のサードパーティ拡張機能なしには動作しません。",
         "hideSpoiler": "ネタバレを隠す",
         "archiveNeedExtensionAfter": "をインストールしてください。",
         "archiveNeedExtensionBefore": "アーカイブTLチャットを見るにはブラウザ拡張機能",
@@ -568,7 +465,6 @@
         "headerEnd": "終了",
         "headerText": "テキスト",
         "cancelBtn": "キャンセル",
-        "okBtn": "完了",
         "notifTextErr": "ファイルの解析に失敗しました (ファイルが破損している?)",
         "notifTextParsing": "ファイルを解析中...",
         "notifTextErrExt": "認識できないファイル拡張子です。",
@@ -578,9 +474,7 @@
     },
     "favorites": {
       "promptForAction": "お気に入りのVtuberリストを作るとそのページでお気に入りしたVtuberの最新動画を確認できます。",
-      "manageFavorites": "お気に入りを管理",
-      "close": "閉じる",
-      "showall": "すべて表示"
+      "manageFavorites": "お気に入りを管理"
     },
     "editor": {
       "needlogin": "Holodex上の動画を編集または曲情報を変更するにはログインが必要です",
@@ -607,34 +501,22 @@
       "apikeyMsg": "APIキーを使用することでプログラムからHolodex APIにクエリを送信することができます。 キーはアカウント毎に一つのみ使用可能で、新しくキーを取得すると過去のキーは24時間以内に失効します。",
       "apikeyNew": "新規APIキーを発行する",
       "ownedYtChannel": "あなたのYoutubeチャンネル",
-      "futureYtcOwnerMessage": "今後のアップデートでHolodexに登録した自分のチャンネル上の動画のメタデータを編集可能になります",
       "linkAcc": "別のアカウントを連携する",
       "apikeyResetConfirm1": "本当にAPIキーをリセットしてもよろしいですか?",
       "apikeyResetConfirm2": "以前のAPIキーは24時間以内に失効します。本当にリセットしてもよろしいですか?",
       "apikeyResetNvm": "うん？何も起こってないよ？",
       "with": {
         "0": "Googleでログイン",
-        "1": "Discordでログイン",
-        "2": "Twitterでログイン"
+        "1": "Discordでログイン"
       },
       "twitterMsg": {
-        "0": "Twitter APIポリシーの変更により、2月9日以降、Twitterログインは機能しなくなる可能性があります。",
-        "1": "現時点であなたはTwitterログインのみを使用しています。(異なるデバイスからログインする場合、またはブラウザのサイト情報を消去した後の) ロックアウトを防ぐため、今すぐ別のログイン方法をリンクすることを強くお勧めします。",
-        "2": "Twitterアカウント経由でHolodex ユーザーにログインできない場合 (また、他のログイン方法を紐付けていない場合) TwitterのDMまたはDiscordからお問い合わせください。"
-      },
-      "username": "ユーザー名",
-      "usernameBtn": {
-        "0": "更新",
-        "1": "確認",
-        "2": "保存"
+        "0": "Twitter APIポリシーの変更により、2月9日以降、Twitterログインは機能しなくなる可能性があります。"
       },
       "loggingIn": "ログイン中..."
     },
     "multiview": {
       "confirmOverwrite": "既存のレイアウトを上書きしてもよろしいですか？",
       "confirmOverwriteYes": "確認",
-      "permalink": "レイアウトを共有",
-      "presets": "プリセット",
       "addframe": "セルを追加",
       "muteAll": "全てミュート",
       "unmuteAll": "全てミュート解除",
@@ -645,13 +527,8 @@
       "muteOthersDetail": "1つの配信以外をすべてミュートにする",
       "archiveSync": "アーカイブ同期",
       "preset": {
-        "shareOnDiscord": "なにか良いレイアウトが思いついたら私達の <a href=\"https://discord.gg/jctkgHBt4b\">Discordサーバー</a>でお知らせください!",
-        "custom": "マイレイアウト",
-        "toggleAutoLayout": "自動的にレイアウトに切り替え",
         "remove": "削除",
-        "desktop": "デスクトップ",
         "mobile": "モバイル",
-        "autoLayout": "オートレイアウト",
         "noPresets": "利用可能なプリセットはありません"
       },
       "presetEditor": {
@@ -673,9 +550,7 @@
       "fullScreen": "フルスクリーン",
       "mediaControls": "メディアコントロール",
       "mediaControlsEmpty": "再生中の動画はここに表示されます",
-      "editAutoLayout": "自動レイアウトを編集",
       "changeLayout": "レイアウトを変更",
-      "done": "完了",
       "reorderLayout": "レイアウトの並べ替え",
       "reorderLayoutDetail": "アイコンを目的の位置にドラッグ&ドロップします",
       "sync": {
@@ -691,14 +566,8 @@
       "openNavigation": "ナビゲーションを開く",
       "shareLayout": "レイアウトを共有"
     },
-    "mugen": {
-      "welcome": "MugenClipsへようこそ！このページでは全員がランダムに選択されたホロライブの英訳切り抜きを見ています。世界中のホロライブのファンと一緒に見て、チャットしましょう。 先に進んだ後にもう一度全員と同期したい場合は、ページを更新してください。"
-    },
     "playlist": {
       "playlist-is-modified": "保存されていません",
-      "item-last-updated": "最終更新:",
-      "login-prompt": "プレイリストを保存したり、複数のプレイリストを作成するにはログインが必要です。",
-      "new-playlist-btn-label": "新しいプレイリストを作成",
       "page-heading": "プレイリスト:",
       "page-instruction": "プレイリストをクリックすると、アクティブに設定されます。",
       "change-loss-warning": "保存されていない変更は失われます。続行しますか？"
@@ -734,7 +603,6 @@
     },
     "tlClient": {
       "menu": {
-        "title": "メニュー",
         "setting": "ライブラリの設定",
         "loadVideo": "動画を表示",
         "unloadVideo": "動画を隠す",
@@ -745,8 +613,6 @@
         "enterBtn": "観る",
         "prefix": "最初に挿入する",
         "suffix": "終わりに挿入する",
-        "fontColour": "文字色",
-        "outlineColour": "縁取りの色",
         "localPrefix": "チャットの言語タグ",
         "addProfile": "プロフィールを追加",
         "removeProfile": "プロフィールを削除",
@@ -773,7 +639,6 @@
         "inputLabel": "配信へのリンク"
       },
       "unloadChatTitle": "すべてのアーカイブチャットを破棄しますか？",
-      "pangram": "あのイーハトーヴォのすきとおった風",
       "cancelBtn": "キャンセル",
       "okBtn": "完了",
       "shortcuts": {
@@ -792,7 +657,6 @@
         "clearAll": "スクリプトの消去",
         "exportFile": "ファイルをエクスポート",
         "importFile": "ファイルをインポート",
-        "editorMode": "エディターモード",
         "changeCustomLink": "カスタムリンクを変更",
         "timeShift": "時間シフト"
       },
@@ -802,22 +666,11 @@
         "headerProfile": "プロフィール",
         "headerText": "テキスト",
         "setAsStart": "スタート位置に設定",
-        "shiftCurrentTime": "現在の再生時間を設定",
         "deleteEntry": "項目を削除"
-      },
-      "loadVideoPanel": {
-        "title": "動画を読み込む",
-        "inputLabel": "配信へのリンク"
       },
       "setStartTitle": "選択した項目を開始位置として設定します。以前の項目はすべて削除されます。",
       "importFile": {
         "overwriteBtn": "上書き保存"
-      },
-      "editorModePanel": {
-        "activateMode": "エディターモードを有効にする",
-        "deactivateMode": "エディターモードを無効にする",
-        "roleWarning": "この項目を編集する権限がありません。",
-        "filterTranslator": "翻訳者をフィルタ"
       },
       "timeShift": {
         "offset": "オフセット",
@@ -900,47 +753,29 @@
         "help": "ヘルプ"
       },
       "itunesLookupPlaceholder": "(任意) iTunesで原曲を検索",
-      "moveRight2s": "2秒進む",
-      "testEnd": "終了3秒前から動画を再生",
       "setToCurrentTime": "現在の再生時間を設定 ({arg0})",
-      "moveLeft2s": "2秒戻る",
       "trackNameInput": "曲名",
       "originalArtistInput": "原曲の歌手",
-      "testStart": "開始位置を確認",
-      "startInput": "開始位置",
-      "endInput": "再生時間(秒) ({arg0}に終了)",
       "inheritItunesMusic": "iTunesでの再生時間を設定: {arg0}",
       "listenOnAppleMusic": "Apple Musicで聴く",
       "pickItunesResult": "iTunesの検索結果を選択",
       "playFromHere": "ここから再生",
       "timestampEditorHint": "相対タイムスタンプを使って音楽を動画に合わせます。",
       "exportSummary": "{entries} 件のエントリ、{profiles} 件のプロファイル"
-    },
-    "exitMode": "編集モードを終了",
-    "enterMode": "動画を編集"
+    }
   },
   "about": {
-    "quicklinks": "クイックリンク",
-    "discordBtn": "Holodex Discord",
     "faq": {
-      "title": "よくある質問",
       "ytchatHeader": "Youtubeチャットにログインできません！",
       "ytchatContent": "ブラウザのセキュリティ機能のサードパーティクッキーのブロックを無効にするか、holodex.netとyoutube.comをホワイトリストに追加してサードパーティックキーを許可してください。",
       "ytchatFirefox": "Firefoxでの設定手順はこちらです。他のブラウザの手順でも参考になるかもしれません。",
       "autoplayHeader": "自動再生されません！",
       "autoplayContent": "ご利用中のブラウザでの自動再生を有効化方法について検索してください。",
-      "musicPlayer": "モバイルデバイスでは音楽プレーヤーがうまく動きません！",
-      "musicPlayerContent": "ほとんどのiOSデバイスでは、Holodexの音楽を再生しているときに画面をオフにしたり、Safariを閉じたりすることはできません。 この制限は、Android デバイスに適用されない場合があります(デバイスによって異なります)。より良い再生システムを作る方法をお考えでしたら、Discordにフィードバックをお願いします。",
       "videoLinkage": "動画が相当のVtuberに正しくリンクされていることを確認するにはどうすればよいですか?",
       "videoLinkageContent": "全ての情報は動画概要欄から解析されます。生放送を切り抜きする場合は必ず元の生放送のURLを貼ってください。二次コンテンツ(例えばbilibiliから)を切り抜きする場合はその動画に関連するVtuberの公式YoutubeチャンネルのURLを貼ってください。どのVtuberのチャンネルともリンクしない場合、Holodexでは全ての切り抜きにリンク先としてHolodexの把握しているVtuberチャンネルが必要です。そのためリンクの無い切り抜きをHolodexで表示することができません。",
       "quitHolodex": "私は字幕制作者です。Holodexから私のチャンネルを削除したいです。",
       "quitHolodexContent": "あなたが出て行ってしまうことは本当に悲しいです(T_T) もし何か私ができることがあれば是非教えてください。その上で尚、削除の意志が堅ければDiscordでメッセージをください。",
       "favorite": {
-        "title": "お気に入りって何？",
-        "Contents": {
-          "0": "お気に入りは、お気に入りのvtuberを見逃さないための機能です。ハートのアイコンをクリックすると、お気に入りのチャンネルを追加できます。",
-          "1": "切り抜き動画投稿者のお気に入りは現在サポートされていません。チャンネル登録やその他の方法でのサポートをよろしくお願いします！"
-        },
         "disappear": {
           "title": "お気に入りリストが消えてしまいました/お気に入りに追加できません"
         },
@@ -960,12 +795,6 @@
             "0": "iOS版Safari: サイトに移動してから、共有ボタン「",
             "1": "」をタップして、メニューから「ホーム画面に追加」を選ぶ"
           }
-        }
-      },
-      "MugenClips": {
-        "title": "MugenClipとはなんですか?",
-        "contents": {
-          "0": "MugenClips（無限クリップ）では、コミュニティが投稿した翻訳切り抜きをサイト上の他の人たちと一緒に同時視聴できます"
         }
       },
       "subber": {
@@ -993,35 +822,16 @@
     "gdpr": "私のデータはGDPRに基づいてどう扱われますか?",
     "gdprContent": "Googleアナリティクスのデータは当サイトの解析のためにページの閲覧をトラッキングする目的でのみ使用されます。ログインすると、各ソーシャルメディアのアカウント名とIDがお気に入りと関連付けられます。また、このデータにはあなたのGoogleのメールアドレス、Discord ID、及びTwitterのハンドルネームが含まれる場合があります。",
     "gdprDeletion": "収集されたデータの削除が必要な場合は、開発チームにDiscord上でお知らせください",
-    "feedback": "フィードバック/バグ報告",
-    "feedbackHtml": "Issueを作成したい場合は <a href=\"https://github.com/RiceCakess/Holodex/issues\"> Github Issue Tracker </a> もしくは、Discord上でHolodex開発チームにお知らせください。 <br /><br /> Reddit: <a href=\"https://www.reddit.com/user/Rice_Cakess/\"> u/Rice_cakess </a>",
-    "credits": {
-      "title": "クレジット",
-      "contents": {
-        "0": "心より感謝しています。",
-        "1": "チームの仕事に。",
-        "2": "また、海外ニキを助けてくれた全ての切り抜き師にも感謝しています！ぜひチェックしてみて！",
-        "3": "当サイトは有志によって開発されたファンサービスであり、サイト上のコンテンツはカバー株式会社とそのパートナーが所有しています。当サイトはカバー株式会社の「二次創作ガイドライン」に沿って開発・運営されています。",
-        "4": "二次創作ガイドライン"
-      }
-    },
-    "changelog": {
-      "title": "更新履歴"
-    },
-    "news": {
-      "title": "ニュース"
-    },
     "bookmarklet": {
       "title": "ブックマークレット",
-      "description": "これらのブックマークレットをブックマークバーにドラッグすると、YouTube ウォッチページを Holodex で簡単に開くことができます:",
-      "openYoutube": "YouTubeをHolodexで開く"
+      "openYoutube": "YouTubeをHolodexで開く",
+      "drag": "このボタンをブックマークバーにドラッグします。",
+      "use": "YouTube の動画でブックマークをクリックすると、その動画が Holodex で開きます。",
+      "showBar": "バーが表示されていない場合は <keys></keys> を押します。"
     },
     "links": {
-      "browserAddon": "ブラウザアドオン",
-      "community": "コミュニティ",
       "docs": "ドキュメント",
-      "extension": "拡張機能",
-      "repository": "リポジトリ"
+      "extension": "拡張機能"
     },
     "privacy": {
       "content": {
@@ -1064,11 +874,7 @@
       "vtubers": "VTubers",
       "yesterday": "昨日"
     },
-    "youtubeTerms": {
-      "before": "埋め込み YouTube 機能の使用には",
-      "link": "YouTube 利用規約",
-      "after": "."
-    }
+    "updated": "{time}に更新"
   },
   "channelRequest": {
     "RequestType": "リクエストの種類:",

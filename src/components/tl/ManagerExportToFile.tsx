@@ -2,17 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { TlLangSelect } from "@/components/tl/TlLangSelect";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { api } from "@/lib/api";
-import { TL_LANGS } from "@/lib/consts";
+import { TL_LANGS, type TlLang } from "@/lib/consts";
 import { useAppState } from "@/lib/store";
 import {
   buildTlAssExport,
@@ -20,25 +14,14 @@ import {
   buildTlTtmlExport,
   downloadTextFile,
 } from "@/lib/tl-format";
-
-const defaultProfile = [
-  {
-    Name: "Default",
-    Prefix: "",
-    Suffix: "",
-    useCC: false,
-    CC: "#000000",
-    useOC: false,
-    OC: "#000000",
-  },
-];
+import { defaultTlProfiles } from "@/lib/tl-profiles";
 
 export function ExportToFile({ videoData }: { videoData: any }) {
   const appStore = useAppState();
   const t = useTranslations();
-  const [TLLang, setTLLang] = useState<any>(TL_LANGS[0]);
+  const [TLLang, setTLLang] = useState<TlLang>(TL_LANGS[0]);
   const [entries, setEntries] = useState<any[]>([]);
-  const [profile] = useState<any[]>(defaultProfile);
+  const profile = defaultTlProfiles;
   const userdata = appStore.userdata;
 
   const reloadEntries = useCallback(() => {
@@ -116,23 +99,7 @@ export function ExportToFile({ videoData }: { videoData: any }) {
       <h2 className="text-center text-lg font-normal">{t("views.tlManager.download")}</h2>
       <div className="space-y-2">
         <Label htmlFor="tl-export-lang">{t("views.tlManager.langPick")}</Label>
-        <Select
-          value={TLLang.value}
-          onValueChange={(value) =>
-            setTLLang(TL_LANGS.find((item) => item.value === value) || TL_LANGS[0])
-          }
-        >
-          <SelectTrigger id="tl-export-lang" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TL_LANGS.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {`${item.text} (${item.value})`}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <TlLangSelect id="tl-export-lang" value={TLLang} onChange={setTLLang} />
       </div>
       <p className="text-center text-sm text-muted-foreground">
         {t("editor.music.exportSummary", { entries: entries.length, profiles: profile.length })}

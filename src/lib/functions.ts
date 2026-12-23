@@ -39,6 +39,7 @@ export function getVideoThumbnails(key: string, webp = false) {
   return {
     default: src("default"),
     medium: src("mqdefault"),
+    high: src("hqdefault"),
     standard: src("sddefault"),
     maxres: src("maxresdefault"),
     hq720: src("hq720"),
@@ -68,6 +69,9 @@ export function getBannerImages(url: string) {
   const base = `${url.split("=")[0]}=`;
   const crop = (w: string, c: string) => `${base}${w}-fcrop64=1,${c}-k-c0xffffffff-no-nd-rj`;
   return {
+    // The mobile crop at twice the channel header's slot (320px wide): 48KB where the 960px one
+    // is 89KB, and half the memory decoded.
+    thumb: crop("w640", "32b75a57cd48a5a8"),
     tablet: crop("w1707", "00005a57ffffa5a8"),
     mobile: crop("w960", "32b75a57cd48a5a8"),
     banner: crop("w2276", "00005a57ffffa5a8"),
@@ -77,6 +81,13 @@ export function getBannerImages(url: string) {
 
 const formatters: Record<string, Intl.NumberFormat> = {};
 const numFmtAdjust: Record<string, string> = { "lol-UWU": "en", "lol-PEKO": "en" };
+
+const fullFormatters: Record<string, Intl.NumberFormat> = {};
+export function formatNumber(n: number, lang = "en") {
+  const k = numFmtAdjust[lang] ?? lang;
+  fullFormatters[k] ||= new Intl.NumberFormat(k);
+  return fullFormatters[k].format(n);
+}
 
 export function formatCount(n: any, lang = "en") {
   const k = numFmtAdjust[lang] ?? lang;
@@ -96,7 +107,7 @@ const toNum = (v: unknown) => {
 
 // Concurrent viewers come ONLY from the live platform (YouTube / Twitch), merged onto
 // videos as `_ccv`. Holodex's own live_viewers/ccv are intentionally never read.
-export const getKnownLiveViewerCount = (v?: Record<string, any> | null) => toNum(v?._ccv);
+const getKnownLiveViewerCount = (v?: Record<string, any> | null) => toNum(v?._ccv);
 export const getLiveViewerCount = (v?: Record<string, any> | null) =>
   getKnownLiveViewerCount(v) ?? 0;
 export const decodeHTMLEntities = (s = "") => s.replaceAll("&amp;", "&").replaceAll("&quot;", '"');

@@ -42,7 +42,7 @@ function hexToOklch(hex: string): [number, number, number] {
  * Tokens intentionally left out (inherit globals.css fallbacks):
  *   --radius, --destructive, --chart-1…5
  */
-export function buildThemeCss(hex: string): string {
+function buildThemeCss(hex: string): string {
   const [L, C, H] = hexToOklch(hex);
   const f = (l: number, c: number) => `oklch(${l.toFixed(3)} ${c.toFixed(4)} ${H.toFixed(1)})`;
 
@@ -230,7 +230,13 @@ const MEMBERS = [
 ] as const;
 
 const DEFAULT_THEME_ID = MEMBERS.length;
-const defaultTheme = createTheme({ name: "Default", id: DEFAULT_THEME_ID, color: "#38bdf8" });
+// The palette for anyone who hasn't picked one; the boot script in app/layout paints with it.
+export const DEFAULT_THEME_COLOR = "#38bdf8";
+const defaultTheme = createTheme({
+  name: "Default",
+  id: DEFAULT_THEME_ID,
+  color: DEFAULT_THEME_COLOR,
+});
 
 // One collator: localeCompare() with options builds a new one for every comparison.
 const byName = new Intl.Collator("en", { sensitivity: "base", numeric: true });
@@ -239,7 +245,7 @@ const themeSet = [
   defaultTheme,
 ].sort((a, b) => byName.compare(a.name, b.name));
 
-export function resolveThemeById(themeId: number | string) {
+function resolveThemeById(themeId: number | string) {
   return themeSet.find((item) => item.id === Number(themeId)) || defaultTheme;
 }
 

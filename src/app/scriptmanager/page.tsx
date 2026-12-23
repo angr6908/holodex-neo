@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/common/IntentLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ImportMchad } from "@/components/tl/ImportMchad";
 import { ExportToFile } from "@/components/tl/ManagerExportToFile";
+import { TlLangSelect } from "@/components/tl/TlLangSelect";
 import { UploadScript } from "@/components/tl/UploadScript";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,13 +22,6 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -37,7 +31,7 @@ import {
 } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { openUserMenu } from "@/lib/browser";
-import { TL_LANGS } from "@/lib/consts";
+import { TL_LANGS, type TlLang } from "@/lib/consts";
 import {
   ArrowBigLeft,
   ArrowBigRight,
@@ -50,7 +44,6 @@ import {
 } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
 
-type Lang = (typeof TL_LANGS)[number];
 type Mode = 0 | 1 | 2 | 3 | 4;
 type Row = {
   custom_video_id?: string;
@@ -68,8 +61,8 @@ function DeleteScriptDialog({
   onCancel,
   onDelete,
 }: {
-  lang: Lang;
-  onLang: (value: string) => void;
+  lang: TlLang;
+  onLang: (lang: TlLang) => void;
   text: string;
   onCancel: () => void;
   onDelete: () => void;
@@ -82,18 +75,7 @@ function DeleteScriptDialog({
       </DialogHeader>
       <Field className="gap-2">
         <FieldLabel>{t("views.tlManager.langPick")}</FieldLabel>
-        <Select value={lang.value} onValueChange={onLang}>
-          <SelectTrigger className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TL_LANGS.map((i) => (
-              <SelectItem key={i.value} value={i.value}>
-                {`${i.text} (${i.value})`}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <TlLangSelect value={lang} onChange={onLang} />
       </Field>
       <DialogDescription>{text}</DialogDescription>
       <DialogFooter className="flex-row items-center gap-3 sm:justify-start">
@@ -264,7 +246,7 @@ export default function TLScriptManagerPage() {
   // The script a dialog acts on, its delete-able entry ids and the script whose link is being
   // changed; only read by handlers, so they live in refs.
   const selectedID = useRef("");
-  const [lang, setLang] = useState<Lang>(TL_LANGS[0]);
+  const [lang, setLang] = useState<TlLang>(TL_LANGS[0]);
   const [modalText, setModalText] = useState("");
   const deleteEntries = useRef<Array<string | number>>([]);
   const [query, setQuery] = useState({ limit: 20, offset: 0 });
@@ -352,7 +334,7 @@ export default function TLScriptManagerPage() {
     setQuery((q) => ({ ...q, offset: Math.max(0, q.offset - q.limit) }));
   };
 
-  function reloadDeleteEntries(id: string, lg: Lang) {
+  function reloadDeleteEntries(id: string, lg: TlLang) {
     const isCustom = /^https:\/\//i.test(id);
     api
       .chatHistory(isCustom ? "custom" : id, {
@@ -408,8 +390,7 @@ export default function TLScriptManagerPage() {
     reloadData();
   }
 
-  function changeDeleteLang(v: string) {
-    const next = TL_LANGS.find((i) => i.value === v) || TL_LANGS[0];
+  function changeDeleteLang(next: TlLang) {
     setLang(next);
     reloadDeleteEntries(selectedID.current, next);
   }

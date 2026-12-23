@@ -66,15 +66,17 @@ export function PullToRefresh() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-[var(--nav-total-height,0px)] z-30 flex justify-center"
+      className="pointer-events-none fixed inset-x-0 top-0 z-30 flex justify-center"
     >
       {/* Put away, it sits 3rem up behind the nav and is hidden outright, so it can't show on a
           page without the nav. It tracks the finger exactly while pulled and eases into place
-          otherwise, staying visible until it has slid back. */}
+          otherwise, staying visible until it has slid back. The nav's height is in its transform
+          rather than the container's top, so the nav changing height on another page moves
+          nothing on the page's layout. */}
       <div
         ref={chipRef}
         data-phase={phase}
-        className="group/ptr flex size-9 [transform:translate3d(0,calc(var(--ptr-offset,0px)_-_3rem),0)] items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm transition-all duration-300 ease-out data-[phase=armed]:text-foreground data-[phase=armed]:transition-colors data-[phase=idle]:invisible data-[phase=pulling]:transition-none data-[phase=refreshing]:text-foreground motion-reduce:transition-none"
+        className="group/ptr flex size-9 [transform:translate3d(0,calc(var(--nav-total-height,0px)_+_var(--ptr-offset,0px)_-_3rem),0)] items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm transition-all duration-300 ease-out data-[phase=armed]:text-foreground data-[phase=armed]:transition-colors data-[phase=idle]:invisible data-[phase=pulling]:transition-none data-[phase=refreshing]:text-foreground motion-reduce:transition-none"
       >
         <RotateCw className="size-4 [rotate:calc(var(--ptr-progress,0)*270deg)] group-data-[phase=refreshing]/ptr:animate-spin" />
       </div>

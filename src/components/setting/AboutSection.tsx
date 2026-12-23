@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useState } from "react";
+import { MoreMessages } from "@/components/app/MoreMessages";
 import {
   Accordion,
   AccordionContent,
@@ -10,20 +11,36 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Card } from "@/components/ui/card";
-import { api } from "@/lib/api";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import {
+  Popover,
+  PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { api } from "@/lib/api";
+import dayjs from "dayjs";
+import { formatCount, formatNumber } from "@/lib/functions";
+import {
+  BookOpen,
   Bookmark,
   DiscordIcon,
-  ExternalLink,
   GithubIcon,
+  GripVertical,
   MoreVertical,
   Puzzle,
   Share,
-  TwitterIcon,
+  XIcon,
 } from "@/lib/icons";
+import { loadAboutMessages } from "@/lib/lazy";
+import { useAppState } from "@/lib/store";
+import { formatRelativeTime, intlLocale } from "@/lib/time";
 
-const socialLinkClass = "h-auto w-full justify-start whitespace-normal font-normal";
+const NBSP = "\u00a0";
+
+// When the running code was last changed: its commit's date, read at build time (next.config.ts).
+const CODE_UPDATED = process.env.CODE_UPDATED;
 
 // Drag-to-bookmarks script that opens the current YouTube video on Holodex. React 19 replaces
 // `javascript:` hrefs with a stub, so it is set on the DOM node instead of through props.
@@ -33,291 +50,291 @@ const setBookmarkletHref = (node: HTMLAnchorElement | null) => {
   node?.setAttribute("href", BOOKMARKLET_HREF);
 };
 
-function SocialLink({ item }: { item: any }) {
+// Holodex's totals, requested as this module loads: it loads as the Settings popover opens (see
+// MainNav), well before a press on this tab, so the tab draws with them.
+let loadedStats: any = null;
+const statsRequest =
+  typeof window === "undefined"
+    ? Promise.resolve(null)
+    : api.stats().then(
+        ({ data }) => (loadedStats = data),
+        () => null,
+      );
+
+// The totals as one strip, a column each: a small label over the number (compact from 100K, as
+// YouTube counts), what came in lately on hover. Each column keeps its size while they load (a
+// blank line in its place), so they fill in moving nothing; drawn as they are, not counted up.
+function Stats() {
+  const t = useTranslations();
+  const lang = useAppState().settings.lang;
+  const [stats, setStats] = useState<any>(() => loadedStats);
+  useEffect(() => {
+    if (!stats) void statsRequest.then((data) => data && setStats(data));
+  }, [stats]);
+  const s = stats?.statistics ?? null;
+  const count = (n?: number) =>
+    (n || 0) < 100_000 ? formatNumber(n || 0, lang) : formatCount(n, lang);
+  const lately = (n: number | undefined, since: string) =>
+    s ? `+${formatNumber(n || 0, lang)} ${since}` : undefined;
+  const cells = [
+    {
+      key: "vtubers",
+      value: s?.channelCount.vtuber,
+      lately: lately(s?.monthlyChannels.vtuber, t("about.stats.lastMonth")),
+    },
+    {
+      key: "subbers",
+      value: s?.channelCount.subber,
+      lately: lately(s?.monthlyChannels.subber, t("about.stats.lastMonth")),
+    },
+    {
+      key: "videos",
+      value: s?.totalVideos.count,
+      lately: lately(s?.dailyVideos.count, t("about.stats.yesterday")),
+    },
+    { key: "songs", value: s?.totalSongs.count, lately: undefined },
+  ];
   return (
-    <Button
-      nativeButton={false}
-      render={(props) => (
-        <a {...props} href={item.href} target="_blank" rel="noopener noreferrer" />
-      )}
-      variant="outline"
-      className={socialLinkClass}
-    >
-      <item.icon className="size-4" />
-      <span className="truncate">{item.title}</span>
-      <span className="truncate text-muted-foreground">{item.label}</span>
-    </Button>
+    <dl className="grid grid-cols-4 divide-x text-center">
+      {cells.map((cell) => (
+        <div key={cell.key} className="flex min-w-0 flex-col gap-0.5 px-1" title={cell.lately}>
+          <dt className="text-xs leading-4 break-words hyphens-auto text-muted-foreground first-letter:uppercase">
+            {t(`about.stats.${cell.key}`)}
+          </dt>
+          <dd className="text-base leading-6 font-medium tabular-nums text-foreground">
+            {s ? count(cell.value) : NBSP}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-function TwitterFeed() {
+// Where to find Holodex: one row of icons, each named on hover and to screen readers.
+function Links() {
   const t = useTranslations();
-  const [metrics, setMetrics] = useState<any>(null);
-  const elRef = useRef<HTMLDivElement | null>(null);
-  const s = metrics?.statistics ?? null;
-  const links = useMemo(
-    () => [
-      {
-        title: "X",
-        label: "@holodex",
-        bucket: "top",
-        href: "https://x.com/holodex",
-        icon: TwitterIcon,
-      },
-      {
-        title: "Discord",
-        label: t("about.links.community"),
-        bucket: "top",
-        href: "https://discord.gg/jctkgHBt4b",
-        icon: DiscordIcon,
-      },
-      {
-        title: "GitHub",
-        label: t("about.links.repository"),
-        bucket: "top",
-        href: "https://github.com/RiceCakess/Holodex",
-        icon: GithubIcon,
-      },
-      {
-        title: t("about.links.docs"),
-        label: "HoloAPI V2",
-        bucket: "top",
-        href: "https://docs.holodex.net/",
-        icon: ExternalLink,
-      },
-      {
-        title: t("about.links.extension"),
-        label: t("about.links.browserAddon"),
-        bucket: "bottom",
-        href: "https://holodex.net/extension",
-        icon: Puzzle,
-      },
-    ],
-    [t],
-  );
-  const statCards = useMemo(() => {
-    if (!s) return [];
-    return [
-      {
-        label: t("about.stats.vtubers"),
-        value: s.channelCount.vtuber || 0,
-        delta: t("about.stats.lastMonth", { count: s.monthlyChannels.vtuber || 0 }),
-      },
-      {
-        label: t("about.stats.subbers"),
-        value: s.channelCount.subber || 0,
-        delta: t("about.stats.lastMonth", { count: s.monthlyChannels.subber || 0 }),
-      },
-      {
-        label: t("about.stats.videos"),
-        value: s.totalVideos.count || 0,
-        delta: t("about.stats.yesterday", { count: s.dailyVideos.count || 0 }),
-      },
-      { label: t("about.stats.songs"), value: s.totalSongs.count || 0, delta: " " },
-    ];
-  }, [s, t]);
-  useEffect(() => {
-    api
-      .stats()
-      .then(({ data }) => setMetrics(data))
-      .catch(() => {});
-  }, []);
-  // Count each stat up to its value, all in one animation loop.
-  useEffect(() => {
-    if (!metrics) return;
-    const counters = Array.from(
-      elRef.current?.querySelectorAll<HTMLElement>("[data-stat-value]") ?? [],
-      (el) => ({ el, target: +(el.getAttribute("data-value") || 0) }),
-    );
-    let frame = 0;
-    const tick = () => {
-      let counting = false;
-      for (const { el, target } of counters) {
-        const curr = +(el.innerText || 0);
-        if (curr < target) {
-          el.innerText = `${Math.ceil(curr + Math.max(target / 200, 1))}`;
-          counting = true;
-        } else el.innerText = `${target}`;
-      }
-      if (counting) frame = requestAnimationFrame(tick);
-    };
-    tick();
-    return () => cancelAnimationFrame(frame);
-  }, [metrics]);
-
+  const links = [
+    { name: "X (@holodex)", href: "https://x.com/holodex", icon: XIcon },
+    { name: "Discord", href: "https://discord.gg/jctkgHBt4b", icon: DiscordIcon },
+    { name: "GitHub", href: "https://github.com/RiceCakess/Holodex", icon: GithubIcon },
+    { name: t("about.links.docs"), href: "https://docs.holodex.net/", icon: BookOpen },
+    { name: t("about.links.extension"), href: "https://holodex.net/extension", icon: Puzzle },
+  ];
   return (
-    <div ref={elRef} className="space-y-4 p-5">
-      {s ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {statCards.map((item) => (
-            <Card key={item.label} role="article" size="sm">
-              <div className="text-2xl font-normal" data-stat-value data-value={item.value}>
-                0
-              </div>
-              <div className="text-xs font-medium text-muted-foreground">{item.label}</div>
-              <div className="text-xs text-muted-foreground">{item.delta}</div>
-            </Card>
-          ))}
-        </div>
-      ) : null}
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {links
-          .filter((l) => l.bucket === "top")
-          .map((item) => (
-            <SocialLink key={item.title} item={item} />
-          ))}
-      </div>
-      <div className="grid gap-2 min-[1100px]:grid-cols-2">
-        <div className="grid gap-2">
-          {links
-            .filter((l) => l.bucket === "bottom")
-            .map((item) => (
-              <SocialLink key={item.title} item={item} />
-            ))}
-        </div>
-        <a
-          ref={setBookmarkletHref}
-          href="#about"
-          data-slot="button"
-          className={buttonVariants({ variant: "outline", className: socialLinkClass })}
+    <div className="grid grid-cols-6 gap-2">
+      {links.map((item) => (
+        <Button
+          key={item.href}
+          variant="outline"
+          size="icon"
+          className="w-full"
+          title={item.name}
+          aria-label={item.name}
+          nativeButton={false}
+          render={<a href={item.href} target="_blank" rel="noopener noreferrer" />}
         >
-          <Bookmark className="size-4" />
-          <span>{t("about.bookmarklet.title")}</span>
-          <span className="text-muted-foreground">{t("about.bookmarklet.openYoutube")}</span>
-        </a>
-      </div>
+          <item.icon />
+        </Button>
+      ))}
+      <BookmarkletHelp />
     </div>
   );
 }
 
+// The bookmarklet's button opens how to use it: two numbered steps, the first with the bookmarklet
+// itself to drag (its text is the bookmark's name) and how to show a hidden bookmarks bar, in this
+// device's keys. Pressed here, the bookmarklet would do nothing: no YouTube video is on this page.
+function BookmarkletHelp() {
+  const t = useTranslations();
+  const name = t("about.bookmarklet.title");
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
+  const keys = mac ? ["⌘", "⇧", "B"] : ["Ctrl", "Shift", "B"];
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button variant="outline" size="icon" className="w-full" title={name} aria-label={name} />
+        }
+      >
+        <Bookmark />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 gap-4">
+        <PopoverHeader>
+          <PopoverTitle>{t("about.bookmarklet.openYoutube")}</PopoverTitle>
+        </PopoverHeader>
+        {/* Japanese wraps between phrases, not inside words (other languages are unaffected). */}
+        <ol className="space-y-4 [word-break:auto-phrase]">
+          <li className="flex gap-3">
+            <StepNumber n={1} />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <p className="text-sm leading-5 text-foreground">{t("about.bookmarklet.drag")}</p>
+              <a
+                ref={setBookmarkletHref}
+                href="#about"
+                draggable
+                onClick={(e) => e.preventDefault()}
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "w-full cursor-grab justify-start border-dashed",
+                })}
+              >
+                <GripVertical className="text-muted-foreground" />
+                <Bookmark />
+                Holodex
+              </a>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {t.rich("about.bookmarklet.showBar", {
+                  keys: () => (
+                    <KbdGroup>
+                      {keys.map((key) => (
+                        <Kbd key={key}>{key}</Kbd>
+                      ))}
+                    </KbdGroup>
+                  ),
+                })}
+              </p>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <StepNumber n={2} />
+            <p className="text-sm leading-5 text-foreground">{t("about.bookmarklet.use")}</p>
+          </li>
+        </ol>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// A step's number, as a badge (the list itself numbers the steps for screen readers).
+function StepNumber({ n }: { n: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs leading-none font-medium text-primary-foreground"
+    >
+      {n}
+    </span>
+  );
+}
+
+// The panel, with its messages (see loadAboutSection), which loaded with its code.
 export function AboutSection() {
+  return (
+    <MoreMessages messages={use(loadAboutMessages())}>
+      <AboutContent />
+    </MoreMessages>
+  );
+}
+
+// Laid out for the popover (at most 26rem wide), as the Settings tab beside it: totals, links,
+// the questions people ask, then when the code was last updated.
+function AboutContent() {
   const t = useTranslations();
   return (
-    <div id="about" className="space-y-6">
-      <TwitterFeed />
-      <section className="px-5">
-        <h3 className="text-lg leading-7 text-foreground">{t("about.credits.title")}</h3>
-        <div className="mt-4 space-y-4 text-sm leading-6 text-muted-foreground">
-          <p>
-            {t("about.credits.contents.0")}{" "}
+    <div id="about" className="space-y-6 p-4 sm:p-5">
+      <div className="space-y-4">
+        <Stats />
+        <Links />
+      </div>
+    <Accordion multiple>
+        <Faq title={t("about.faq.ytchatHeader")}>
+          {t("about.faq.ytchatContent")}
+          <br />
+          <a href="https://support.mozilla.org/en-US/kb/third-party-cookies-firefox-tracking-protection?redirectslug=disable-third-party-cookies">
+            {t("about.faq.ytchatFirefox")}
+          </a>
+        </Faq>
+        <Faq title={t("about.faq.autoplayHeader")}>
+          <p>{t("about.faq.autoplayContent")}</p>
+          <p className="mt-2 flex gap-4">
             <a
-              className="font-medium text-primary underline underline-offset-4 transition-opacity hover:opacity-90"
-              href="https://hololive.jetri.co/"
-            >
-              HoloTools
-            </a>{" "}
-            {t("about.credits.contents.1")}{" "}
-            <a
-              className="font-medium text-primary underline underline-offset-4 transition-opacity hover:opacity-90"
-              href="https://github.com/holofans/holoapi"
-            >
-              holoapi
-            </a>
-            .<br />
-            {t("about.credits.contents.2")}
-          </p>
-          <p>
-            {t("about.credits.contents.3")}{" "}
-            <a
-              className="font-medium text-primary underline underline-offset-4 transition-opacity hover:opacity-90"
-              href="https://en.hololive.tv/terms"
+              href="https://support.apple.com/guide/safari/ibrw29c6ecf8/mac"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t("about.credits.contents.4")}
+              Safari
             </a>
-          </p>
-          <p>
-            {t("about.youtubeTerms.before")}{" "}
             <a
-              className="font-medium text-primary underline underline-offset-4 transition-opacity hover:opacity-90"
-              href="https://www.youtube.com/t/terms"
+              href="https://support.mozilla.org/en-US/kb/block-autoplay"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              {t("about.youtubeTerms.link")}
+              Firefox
             </a>
-            {t("about.youtubeTerms.after")}
           </p>
-        </div>
-      </section>
-      <section className="px-5">
-        <h3 className="text-lg leading-7 text-foreground">{t("about.faq.title")}</h3>
-        <div className="mt-4">
-          <Accordion multiple>
-            <Faq title={t("about.faq.ytchatHeader")}>
-              {t("about.faq.ytchatContent")}
-              <br />
-              <a
-                className="text-primary underline underline-offset-4"
-                href="https://support.mozilla.org/en-US/kb/third-party-cookies-firefox-tracking-protection?redirectslug=disable-third-party-cookies"
-              >
-                {t("about.faq.ytchatFirefox")}
-              </a>
-            </Faq>
-            <Faq title={t("about.faq.autoplayHeader")}>
-              <div className="space-y-4">
-                <p>{t("about.faq.autoplayContent")}</p>
-                <div className="space-y-4">
-                  <div>
-                    <div className="mb-2 text-sm font-normal text-foreground">Safari</div>
-                    <img
-                      width="80%"
-                      src="https://www.imore.com/sites/imore.com/files/styles/large/public/field/image/2017/07/safari-custom-settings-websites-mac-screenshot-06.jpg?itok=ONVYTcno"
-                      alt=""
-                    />
-                  </div>
-                  <div>
-                    <div className="mb-2 text-sm font-normal text-foreground">Firefox</div>
-                    <img
-                      width="80%"
-                      src="https://ffp4g1ylyit3jdyti1hqcvtb-wpengine.netdna-ssl.com/firefox/files/2019/04/Screen-Shot-2019-04-01-at-11.21.21-AM.png"
-                      alt=""
-                    />
-                  </div>
-                </div>
-              </div>
-            </Faq>
-            <Faq title={t("about.faq.mobile.title")}>
-              <p>{t("about.faq.mobile.content.summary")}</p>
-              <ul className="mt-3 space-y-2 pl-5">
-                <li>
-                  {t("about.faq.mobile.content.android.0")} <MoreVertical className="size-4 mx-1" />{" "}
-                  {t("about.faq.mobile.content.android.1")}
-                </li>
-                <li>
-                  {t("about.faq.mobile.content.ios.0")} <Share className="size-4 mx-1" />{" "}
-                  {t("about.faq.mobile.content.ios.1")}
-                </li>
-              </ul>
-            </Faq>
-            <Faq title={t("about.faq.favorite.disappear.title")}>
-              {t("about.faq.favorite.contents.0")}
-            </Faq>
-            <Faq title={t("about.faq.subber.title")}>
-              {t("about.faq.subber.contents.0")}{" "}
-              <a
-                className="text-primary underline underline-offset-4"
-                href="https://forms.gle/xkN4w8fyPr6YTGfx6"
-              >
-                {t("about.faq.subber.contents.1")}
-              </a>{" "}
-              {t("about.faq.subber.contents.2")}
-            </Faq>
-            <Faq title={t("about.faq.videoLinkage")}>{t("about.faq.videoLinkageContent")}</Faq>
-            <Faq title={t("about.faq.quitHolodex")}>{t("about.faq.quitHolodexContent")}</Faq>
-            <Faq title={t("about.faq.feedback.title")}>{t("about.faq.feedback.contents.0")}</Faq>
-            <Faq title={t("about.faq.support.title")}>
-              <div dangerouslySetInnerHTML={{ __html: t.raw("about.faq.support.contents.0") }} />
-            </Faq>
-            <Faq title={t("about.privacyPolicy")}>
-              <PrivacyPolicy />
-            </Faq>
-            <Faq title={t("about.gdpr")}>
-              {t("about.gdprContent")}{" "}
-              <span className="font-normal text-foreground">{t("about.gdprDeletion")}</span>
-            </Faq>
-          </Accordion>
-        </div>
-      </section>
+        </Faq>
+        <Faq title={t("about.faq.mobile.title")}>
+          <p>{t("about.faq.mobile.content.summary")}</p>
+          <ul className="mt-3 space-y-2 pl-5">
+            <li>
+              {t("about.faq.mobile.content.android.0")} <MoreVertical className="mx-1 size-4" />{" "}
+              {t("about.faq.mobile.content.android.1")}
+            </li>
+            <li>
+              {t("about.faq.mobile.content.ios.0")} <Share className="mx-1 size-4" />{" "}
+              {t("about.faq.mobile.content.ios.1")}
+            </li>
+          </ul>
+        </Faq>
+        <Faq title={t("about.faq.favorite.disappear.title")}>
+          {t("about.faq.favorite.contents.0")}
+        </Faq>
+        <Faq title={t("about.faq.subber.title")}>
+          {t("about.faq.subber.contents.0")}{" "}
+          <a href="https://forms.gle/xkN4w8fyPr6YTGfx6">{t("about.faq.subber.contents.1")}</a>{" "}
+          {t("about.faq.subber.contents.2")}
+        </Faq>
+        <Faq title={t("about.faq.videoLinkage")}>{t("about.faq.videoLinkageContent")}</Faq>
+        <Faq title={t("about.faq.quitHolodex")}>{t("about.faq.quitHolodexContent")}</Faq>
+        <Faq title={t("about.faq.feedback.title")}>{t("about.faq.feedback.contents.0")}</Faq>
+        <Faq title={t("about.faq.support.title")}>
+          <div dangerouslySetInnerHTML={{ __html: t.raw("about.faq.support.contents.0") }} />
+        </Faq>
+        <Faq title={t("about.privacyPolicy")}>
+          <PrivacyPolicy />
+        </Faq>
+        <Faq title={t("about.gdpr")}>
+          {t("about.gdprContent")}{" "}
+          <span className="font-normal text-foreground">{t("about.gdprDeletion")}</span>
+        </Faq>
+      </Accordion>
+      <Signature />
+    </div>
+  );
+}
+
+// Signed off as an app's About screen is: the logo and name, and how long ago the running code
+// was last changed (its date and time on hover), as cards say how long ago a video was.
+function Signature() {
+  const t = useTranslations();
+  const lang = useAppState().settings.lang;
+  // Never ahead of this device's clock, which may be behind the build's.
+  const updated = CODE_UPDATED ? dayjs(Math.min(Date.parse(CODE_UPDATED), Date.now())) : null;
+  return (
+    <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+      <span className="flex items-center gap-2">
+        <img
+          src="/img/icons/uetchy_logo_morespace-84.png"
+          width={16}
+          height={16}
+          className="size-4 object-contain"
+          alt=""
+        />
+        <span className="font-brand text-sm font-semibold tracking-tight text-foreground">
+          Holodex
+        </span>
+      </span>
+      {updated ? (
+        <time
+          dateTime={CODE_UPDATED}
+          title={new Intl.DateTimeFormat(intlLocale(lang, "date"), {
+            dateStyle: "long",
+            timeStyle: "short",
+          }).format(updated.toDate())}
+        >
+          {t("about.updated", { time: formatRelativeTime(updated, lang) })}
+        </time>
+      ) : null}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { jwtDecode } from "jwt-decode";
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -11,8 +12,9 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
-import api from "@/lib/api";
+import { api } from "@/lib/api";
 import {
   openUserMenu,
   readJSON,
@@ -22,24 +24,36 @@ import {
   setLocaleCookie,
   writeJSON,
 } from "@/lib/browser";
-import { ALL_VTUBERS_ORG, DEFAULT_ORG } from "@/lib/consts";
+import { CHANNELS_VIEW_KEY } from "@/lib/channels-view";
+import { ALL_VTUBERS_ORG, ALL_VTUBERS_ORG_ENTRY, DEFAULT_ORG } from "@/lib/consts";
 import {
+  FAVORITE_HEARTS_STYLE_ID,
   APP_BOOT_COOKIE,
   type AppBootState,
+  BOOT_SETTING_KEYS,
   encodeCookieJson,
   HOME_STATE_COOKIE,
   HOME_STATE_STORAGE_KEY,
   HOME_TABS,
   type HomeUiState,
+  settingsFilterVideos,
+  storedMultiviewLayout,
 } from "@/lib/cookie-codec";
 import { getLang, getLiveViewerCount, getUILang, videoTemporalComparator } from "@/lib/functions";
-import { HOME_LIVE_QUERY, homeLiveTargets } from "@/lib/live-list";
+import { pageStreamed, pageStreaming } from "@/lib/idle";
+import {
+  HOME_LIVE_QUERY,
+  homeLiveTargets,
+  homeOrgsWith,
+  liveCacheKey,
+  mergeLiveLists,
+  type ServerLiveList,
+} from "@/lib/live-list";
 import {
   primeTwitchViewerCounts,
   subscribeTwitchViewerCounts,
   twitchLoginOf,
 } from "@/lib/twitch-viewers";
-import { dedupeVideos } from "@/lib/video-format";
 import { primeYoutubeViewerCounts, subscribeYoutubeViewerCounts } from "@/lib/youtube-viewers";
 
 type Org = { name: string; short: string; [key: string]: any };
@@ -88,8 +102,14 @@ type State = {
   hydrated: boolean;
   settings: Settings;
   userdata: { user: any; jwt: string | null };
+  // The signed-in user's name as the boot cookie has it, for what the server draws before the
+  // saved sign-in is read (the TL tools' setup dialogs); null once signed out.
+  bootUsername: string | null;
   isMobile: boolean;
   windowWidth: number;
+  // The viewport's height as the page loaded: not kept up to date (a phone's changes as its
+  // address bar shows and hides), as only a list's first render reads it.
+  windowHeight: number;
   currentGridSize: number;
   currentOrg: Org;
   selectedHomeOrgs: string[];
@@ -100,6 +120,9 @@ type State = {
   homeError: boolean;
   homeLastLiveUpdate: number;
   homeLiveCacheKey: string;
+  // Where homeLive came from: what was saved on a past visit, the list the server rendered this
+  // page with (see adoptHomeLive), or a request from this page.
+  homeLiveSource: "none" | "saved" | "server" | "fetched";
   favorites: any[];
   favoritesLive: any[];
   favoritesLoading: boolean;
@@ -191,8 +214,10 @@ const defaultState: State = {
   hydrated: false,
   settings: buildDefaultSettings("en"),
   userdata: { user: null, jwt: null },
+  bootUsername: null,
   isMobile: true,
   windowWidth: 1440,
+  windowHeight: 900,
   currentGridSize: 1,
   currentOrg: { name: DEFAULT_ORG, short: "Holo" },
   selectedHomeOrgs: [DEFAULT_ORG],
@@ -208,6 +233,7 @@ const defaultState: State = {
   homeError: false,
   homeLastLiveUpdate: 0,
   homeLiveCacheKey: JSON.stringify([DEFAULT_ORG]),
+  homeLiveSource: "none",
   favorites: [],
   favoritesLive: [],
   favoritesLoading: false,
@@ -226,6 +252,34 @@ const defaultState: State = {
 };
 
 const StoreContext = createContext<any>(null);
+// The store as last rendered, for code outside components that reads it when it runs (see
+// preloadChannel); there is one AppStateProvider.
+let storeNow: any = null;
+export const appStateNow = () => storeNow;
+// The store for useAppSelector: its latest value, and the components to tell when it changes.
+const StoreSubscription = createContext<{
+  get: () => any;
+  subscribe: (listener: () => void) => () => void;
+} | null>(null);
+
+// Structural equality, for keeping a value's old reference when it hasn't changed.
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => sameValue((a as any)[key], (b as any)[key]));
+}
+
+// `next` with `base`'s references for the fields that are the same: components that select one
+// (see useAppSelector) don't render again for a change that didn't change it.
+function keepUnchanged<T extends Record<string, any>>(base: T, next: T): T {
+  const kept = { ...next };
+  for (const key of Object.keys(next) as (keyof T)[])
+    if (next[key] !== base[key] && sameValue(next[key], base[key])) kept[key] = base[key];
+  return kept;
+}
 
 const KEYS = {
   SETTINGS: "holodex-v2-settings",
@@ -241,20 +295,12 @@ const normSelectedOrgs = (orgs: string[]) => [
   ...new Set((orgs || []).filter((n) => n && n !== ALL_VTUBERS_ORG)),
 ];
 
-const selectedOrgsFor = (s: State, org: Org) =>
-  (s.selectedHomeOrgs?.length || 0) > 1
-    ? s.selectedHomeOrgs
-    : org?.name && org.name !== ALL_VTUBERS_ORG
-      ? [org.name]
-      : [];
+const selectedOrgsFor = (s: State, org: Org) => homeOrgsWith(s.selectedHomeOrgs || [], org?.name);
 
-const liveCacheKey = (orgs: string[]) => {
-  const t = (orgs || []).filter(Boolean);
-  return JSON.stringify(t.length ? [...t].sort() : [ALL_VTUBERS_ORG]);
-};
-
-const countLiveVideos = (videos: any[]) =>
-  (videos || []).filter((v) => v?.status === "live").length;
+// How many of a live list's videos are live, or undefined while the list has never loaded (an
+// empty list until then doesn't mean nobody is live).
+export const knownLiveCount = (videos: any[], lastLiveUpdate: number) =>
+  lastLiveUpdate ? (videos || []).filter((v) => v?.status === "live").length : undefined;
 
 const orgUpdate = (s: State, patch: Partial<State>): State => ({
   ...s,
@@ -269,22 +315,19 @@ function writeBootCookie(s: State) {
   const enc = encodeCookieJson({
     isMobile: s.isMobile,
     windowWidth: s.windowWidth,
+    windowHeight: s.windowHeight,
+    channelsView: readJSON(CHANNELS_VIEW_KEY, undefined),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     currentOrg: s.currentOrg,
     selectedHomeOrgs: s.selectedHomeOrgs,
     orgFavorites: s.orgFavorites,
     currentGridSize: s.currentGridSize,
-    homeLiveCount: countLiveVideos(s.homeLive),
-    favoritesLiveCount: countLiveVideos(s.favoritesLive),
-    settings: {
-      lang: s.settings.lang,
-      defaultOpen: s.settings.defaultOpen,
-      homeViewMode: s.settings.homeViewMode,
-      scrollMode: s.settings.scrollMode,
-      hideUpcoming: s.settings.hideUpcoming,
-      hideLive: s.settings.hideLive,
-      darkMode: s.settings.darkMode,
-      followSystemTheme: s.settings.followSystemTheme,
-    },
+    homeLiveCount: knownLiveCount(s.homeLive, s.homeLastLiveUpdate),
+    favoritesLiveCount: knownLiveCount(s.favoritesLive, s.favoritesLastLiveUpdate),
+    filtersVideos: settingsFilterVideos(s.settings),
+    multiviewLayout: storedMultiviewLayout(),
+    username: s.userdata.user?.username || undefined,
+    settings: Object.fromEntries(BOOT_SETTING_KEYS.map((key) => [key, s.settings[key]])),
   });
   if (!enc) return;
   document.cookie = `${APP_BOOT_COOKIE}=${enc}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -296,8 +339,10 @@ function buildBootState(boot?: AppBootState | null, homeBoot?: HomeUiState | nul
   return {
     ...defaultState,
     homeNav: sanitizeHomeNav(homeBoot),
+    bootUsername: boot?.username ?? null,
     isMobile: boot?.isMobile ?? defaultState.isMobile,
     windowWidth: boot?.windowWidth ?? defaultState.windowWidth,
+    windowHeight: boot?.windowHeight ?? defaultState.windowHeight,
     settings: normalizeSettings({ ...defaultState.settings, ...boot?.settings }),
     currentGridSize: boot?.currentGridSize ?? defaultState.currentGridSize,
     currentOrg: boot?.currentOrg?.name
@@ -330,27 +375,40 @@ function loadPersisted(base: State): State {
     ...pl.active,
     videos: pl.active?.videos || [],
   };
-  const selectedHomeOrgs = Array.isArray(app.selectedHomeOrgs)
-    ? app.selectedHomeOrgs
-    : base.selectedHomeOrgs;
+  // The org the URL selects (`?org=`, see RouteQueryRuntime) is the one the server rendered the
+  // page with, so it stays rather than the saved one.
+  const queryOrg = new URLSearchParams(window.location.search).get("org");
+  const keepOrg = !!queryOrg && base.currentOrg?.name === queryOrg;
+  const selectedHomeOrgs = keepOrg
+    ? base.selectedHomeOrgs
+    : Array.isArray(app.selectedHomeOrgs)
+      ? app.selectedHomeOrgs
+      : base.selectedHomeOrgs;
   return {
     ...base,
     hydrated: true,
     settings,
     isMobile: window.innerWidth < 960,
     windowWidth: window.innerWidth,
+    windowHeight: window.innerHeight,
     visibilityState: document.visibilityState,
     currentGridSize: app.currentGridSize ?? defaultState.currentGridSize,
-    currentOrg: app.currentOrg || base.currentOrg,
+    currentOrg: keepOrg ? base.currentOrg : app.currentOrg || base.currentOrg,
     selectedHomeOrgs,
     orgFavorites: app.orgFavorites || base.orgFavorites,
     userdata: app.userdata || base.userdata,
     homeNav: sanitizeHomeNav(readJSON(HOME_STATE_STORAGE_KEY, null)) ?? base.homeNav,
     orgs: orgs.orgs || [],
-    homeLive: home.live || [],
-    homeLoading: !(home.live || []).length,
-    homeLastLiveUpdate: home.lastLiveUpdate || 0,
-    homeLiveCacheKey: home.liveCacheKey || liveCacheKey(selectedHomeOrgs),
+    // A list the server rendered this page with is newer than the saved one.
+    ...(base.homeLiveSource === "server"
+      ? null
+      : {
+          homeLive: home.live || [],
+          homeLoading: !(home.live || []).length,
+          homeLastLiveUpdate: home.lastLiveUpdate || 0,
+          homeLiveCacheKey: home.liveCacheKey || liveCacheKey(selectedHomeOrgs),
+          homeLiveSource: "saved" as const,
+        }),
     favorites: fav.favorites || [],
     favoritesLive: fav.live || [],
     favoritesLoading: !!(app.userdata?.jwt && !(fav.live || []).length),
@@ -429,6 +487,24 @@ function uiActions(setState: SetState) {
     setWindowWidth: (v: number) =>
       setState((s) => (s.windowWidth === v ? s : { ...s, windowWidth: v })),
     setCurrentGridSize: (v: number) => setState((s) => ({ ...s, currentGridSize: v })),
+    // The home live list the server rendered this page with, unless the page has fetched one
+    // since or shows other orgs. It counts as loaded when the server loaded it.
+    adoptHomeLive: (videos: any[], { age, key }: ServerLiveList) => {
+      primeLiveViewerCounts(videos);
+      setState((s) =>
+        s.homeLiveSource === "fetched" || liveCacheKey(homeLiveTargets(s.selectedHomeOrgs)) !== key
+          ? s
+          : {
+              ...s,
+              homeLive: videos,
+              homeLastLiveUpdate: Date.now() - age,
+              homeLiveCacheKey: key,
+              homeLiveSource: "server",
+              homeLoading: false,
+              homeError: false,
+            },
+      );
+    },
     setCurrentOrg: (org: Org) =>
       setState((s) => orgUpdate(s, { currentOrg: org, selectedHomeOrgs: selectedOrgsFor(s, org) })),
     setSelectedHomeOrgs: (orgs: string[]) =>
@@ -453,7 +529,10 @@ function uiActions(setState: SetState) {
       }),
     setReportVideo: (v: any) => setState((s) => ({ ...s, reportVideo: v })),
     setUploadPanel: (v: boolean) => setState((s) => ({ ...s, uploadPanel: v })),
-    setVisibilityState: (v: string) => setState((s) => ({ ...s, visibilityState: v })),
+    // Unchanged state stays the same object: a store change during hydration makes React discard
+    // the server HTML of any part of the page still streaming in (see the hydration effect).
+    setVisibilityState: (v: string) =>
+      setState((s) => (s.visibilityState === v ? s : { ...s, visibilityState: v })),
     reloadCurrentPage: async (consumed: any = {}) => {
       setState((s) => ({ ...s, reloadTrigger: { ...consumed, timestamp: Date.now() } }));
       return consumed;
@@ -478,7 +557,7 @@ function fetchOrgsAction(
           const sorted = [...arr].sort(
             (a, b) => a.name.toLowerCase().charCodeAt(0) - b.name.toLowerCase().charCodeAt(0),
           );
-          return [{ name: ALL_VTUBERS_ORG, short: "Vtuber", name_jp: null }, ...sorted];
+          return [ALL_VTUBERS_ORG_ENTRY, ...sorted];
         })
         .finally(() => {
           orgsInflight.current = null;
@@ -892,10 +971,12 @@ function useLiveFetchers(stateRef: StateRef, setState: SetState) {
   );
 
   const fetchHomeLive = useCallback(
-    (opts: { force?: boolean; minutes?: number } = {}) => {
+    // `force`: load even if the list loaded lately; `fresh`: and take no cached list (the API
+    // route's included, see cachedApiGet), for a refresh rather than a list that is only missing.
+    (opts: { force?: boolean; fresh?: boolean; minutes?: number } = {}) => {
       const current = stateRef.current;
       if (pageHidden() && !opts.force) return null;
-      const { force = false, minutes = 5 } = opts;
+      const { force = false, fresh = false, minutes = 5 } = opts;
       const orgTargets = homeLiveTargets(current.selectedHomeOrgs);
       const nextKey = liveCacheKey(orgTargets);
       const cacheChanged = current.homeLiveCacheKey !== nextKey;
@@ -914,18 +995,18 @@ function useLiveFetchers(stateRef: StateRef, setState: SetState) {
       const seq = ++homeSeq.current;
       const isCurrent = () => seq === homeSeq.current;
       const p = api
-        .allLive(orgTargets, HOME_LIVE_QUERY, { force })
+        .allLive(orgTargets, HOME_LIVE_QUERY, { force: fresh })
         .then((res: any[]) => {
           if (!isCurrent()) return;
           // `_ccv` is already injected (and offline Twitch streams dropped) by the API proxy.
-          const merged = dedupeVideos(res);
-          merged.sort(videoTemporalComparator);
+          const merged = mergeLiveLists([res]);
           primeLiveViewerCounts(merged);
           if (!isCurrent()) return;
           setState((s) => ({
             ...s,
             homeLive: liveFingerprint(merged) !== liveFingerprint(s.homeLive) ? merged : s.homeLive,
             homeLastLiveUpdate: Date.now(),
+            homeLiveSource: "fetched",
             homeLoading: false,
             homeError: false,
           }));
@@ -976,10 +1057,29 @@ export function AppStateProvider({
 
   useLayoutEffect(() => {
     if (stateRef.current.hydrated) return;
-    const next = loadPersisted(stateRef.current);
-    stateRef.current = next;
-    writeBootCookie(next);
-    setState(next);
+    // As a transition: a part of the page streamed in a Suspense boundary (the home list, the watch
+    // page's video) hydrates after the rest, and a change reaching it first, as a plain update,
+    // can make React throw its server HTML away and render it again in the browser (the whole
+    // watch page was replaced so, in 2 of some 90 cold visits). A transition waits for it to
+    // hydrate instead. Nothing on screen differs meanwhile: the page is as the server drew it.
+    const hydrate = () => {
+      const next = keepUnchanged(stateRef.current, loadPersisted(stateRef.current));
+      stateRef.current = next;
+      writeBootCookie(next);
+      startTransition(() => setState(next));
+    };
+    // Part of the page may still be streaming in: a Suspense boundary whose server HTML waits for
+    // its data. A store change before that part is in would have React render it in the browser
+    // rather than hydrate it, so the saved state is loaded once no part is (see pageStreamed):
+    // right away if none is.
+    if (!pageStreaming()) return hydrate();
+    let cancelled = false;
+    void pageStreamed().then(() => {
+      if (!cancelled) hydrate();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   usePersistAppState(state);
@@ -989,6 +1089,7 @@ export function AppStateProvider({
     sendTokenToExtension(null);
     const reset = {
       userdata: { user: null, jwt: null },
+      bootUsername: null,
       favorites: [],
       favoritesLive: [],
       favoritesLastLiveUpdate: 0,
@@ -1008,7 +1109,7 @@ export function AppStateProvider({
     const tick = () => {
       if (pageHidden()) return;
       const focus = livePollFocus.current;
-      fetchHomeLive(focus === "home" ? { force: true, minutes: 1 } : { minutes: 5 });
+      fetchHomeLive(focus === "home" ? { force: true, fresh: true, minutes: 1 } : { minutes: 5 });
       fetchFavoritesLive(focus === "favorites" ? { force: true, minutes: 1 } : { minutes: 5 });
     };
     const timer = setInterval(tick, 60_000);
@@ -1105,7 +1206,46 @@ export function AppStateProvider({
     [state, favoriteChannelIDs, blockedChannelIDs, ignoredTopicsSet, homeNav, actions],
   );
 
-  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
+  const latest = useRef(store);
+  const listeners = useRef(new Set<() => void>());
+  useLayoutEffect(() => {
+    latest.current = store;
+    storeNow = store;
+    for (const listener of listeners.current) listener();
+  }, [store]);
+  // The boot script's copy of the favorites' hearts gives way to the store's once it has them, in
+  // the same frame, so a heart unfavorited later isn't still colored by it.
+  useLayoutEffect(() => {
+    if (state.hydrated) document.getElementById(FAVORITE_HEARTS_STYLE_ID)?.remove();
+  }, [state.hydrated]);
+  const subscription = useMemo(
+    () => ({
+      get: () => latest.current,
+      subscribe: (listener: () => void) => {
+        listeners.current.add(listener);
+        return () => {
+          listeners.current.delete(listener);
+        };
+      },
+    }),
+    [],
+  );
+
+  return (
+    <StoreSubscription.Provider value={subscription}>
+      <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
+    </StoreSubscription.Provider>
+  );
+}
+
+// Part of the store, for a component that renders again only when that part changes (rather than
+// with any change, as with useAppState): one rendered many times over, like a video card.
+// `select` must return the same value for the same store: a field, or a primitive.
+export function useAppSelector<T>(select: (app: any) => T): T {
+  const subscription = useContext(StoreSubscription);
+  if (!subscription) throw new Error("useAppSelector must be used under AppStateProvider");
+  const get = () => select(subscription.get());
+  return useSyncExternalStore(subscription.subscribe, get, get);
 }
 
 export function useAppState() {

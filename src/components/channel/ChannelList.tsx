@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useMemo } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ChannelCard } from "@/components/channel/ChannelCard";
 import { ChannelImg } from "@/components/channel/ChannelImg";
 import { ChannelInfo } from "@/components/channel/ChannelInfo";
@@ -14,7 +14,62 @@ import { Skeleton } from "@/components/ui/skeleton";
 import * as icons from "@/lib/icons";
 import { Eye, EyeOff } from "@/lib/icons";
 import { useAppState } from "@/lib/store";
-import { cn, GRID_COLUMN_CLASSES, getBreakpoint } from "@/lib/utils";
+import { cn, getBreakpoint } from "@/lib/utils";
+
+// A long list (the channels view's pages are 100) renders the channels that fill the screen and
+// the lookahead below it, then more as it scrolls: each card is a dozen components (its social
+// links' tooltips), and rendering, or hydrating, a hundred of them was most of the view's load.
+// The rest is a spacer of about their height, so the list's own loader (see GenericListLoader)
+// goes on to its next page only once this one is shown. Rows are estimated a little short, so the
+// first window errs towards a row more.
+const WINDOW_LOOKAHEAD_PX = 600;
+const COLUMNS = { xs: 1, sm: 2, md: 3, lg: 4, xl: 5 };
+
+function useChannelWindow(
+  windowKey: string | undefined,
+  total: number,
+  rowHeight: number,
+  columns: number,
+  windowHeight: number,
+) {
+  const initial = (Math.ceil((windowHeight + WINDOW_LOOKAHEAD_PX) / rowHeight) + 1) * columns;
+  const [limit, setLimit] = useState(initial);
+  // A new list starts from the first window again. (Adjusted during render.)
+  const [shownKey, setShownKey] = useState(windowKey);
+  if (shownKey !== windowKey) {
+    setShownKey(windowKey);
+    setLimit(initial);
+  }
+  const spacer = useRef<HTMLDivElement | null>(null);
+  const windowed = !!windowKey && limit < total;
+  useEffect(() => {
+    const el = spacer.current;
+    if (!windowed || !el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) setLimit((l) => l + columns * 8);
+      },
+      { rootMargin: `${WINDOW_LOOKAHEAD_PX}px 0px` },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [windowed, limit, columns]);
+  return {
+    limit: windowKey ? limit : Infinity,
+    spacer: windowed ? (
+      <div
+        ref={spacer}
+        aria-hidden="true"
+        className="h-(--rest-height)"
+        style={
+          {
+            "--rest-height": `${Math.ceil((total - limit) / columns) * rowHeight}px`,
+          } as CSSProperties
+        }
+      />
+    ) : null,
+  };
+}
 
 export function ChannelList({
   channels: channelsProp,
@@ -23,6 +78,7 @@ export function ChannelList({
   grouped = false,
   groupKey = "group",
   loading = false,
+  windowKey,
 }: {
   channels: any[];
   cardView?: boolean;
@@ -30,6 +86,8 @@ export function ChannelList({
   grouped?: boolean;
   groupKey?: string;
   loading?: boolean;
+  // Renders the list in windows (see useChannelWindow), starting again when the key changes.
+  windowKey?: string;
 }) {
   const t = useTranslations();
   const app = useAppState();
@@ -43,8 +101,14 @@ export function ChannelList({
     });
   }, [channelsProp]);
   const isXs = app.windowWidth <= 420;
-  const cols = ({ xs: 1, sm: 2, md: 3, lg: 4, xl: 5 } as const)[getBreakpoint(app.windowWidth)];
-  const gridClass = cn("grid gap-2", GRID_COLUMN_CLASSES[cols] || "grid-cols-1");
+  const columns = cardView ? COLUMNS[getBreakpoint(app.windowWidth)] : 1;
+  const { limit, spacer } = useChannelWindow(
+    windowKey,
+    channels.length,
+    cardView ? 220 : isXs ? 96 : 70,
+    columns,
+    app.windowHeight,
+  );
   const panelClass = "overflow-hidden rounded-xl border border-border/60 bg-card/50";
 
   const isHidden = (g: string) =>
@@ -107,7 +171,18 @@ export function ChannelList({
     );
 
   const renderCardGrid = (items: any[], className?: string) => (
-    <div className={cn(gridClass, className)}>
+    <div
+      className={cn("grid grid-cols-by-width gap-2", className)}
+      style={
+        {
+          "--cols-xs": 1,
+          "--cols-sm": 2,
+          "--cols-md": 3,
+          "--cols-lg": 4,
+          "--cols-xl": 5,
+        } as CSSProperties
+      }
+    >
       {items.map((c: any) => (
         <div key={c.id} className={cn("h-full", c.inactive && "opacity-50")}>
           <ChannelCard channel={c} />
@@ -164,40 +239,60 @@ export function ChannelList({
     </SectionPanel>
   );
 
-  if (grouped)
+  if (grouped) {
+    // Groups keep their counts from the whole list; their members show as the window reaches them.
+    let budget = limit;
     return (
-      <div className="flex flex-col gap-3">
-        {channelsByGroup.map((g, i) =>
-          renderGroup(
-            g,
-            i,
-            cardView
-              ? renderCardGrid(g.items, "p-3")
-              : g.items.map((c: any, j: number) => (
-                  <div key={c.id}>
-                    {j > 0 ? <Separator /> : null}
-                    <div className={c.inactive ? "opacity-50" : undefined}>
-                      {renderChannelItem(c)}
+      <>
+        <div className="flex flex-col gap-3">
+          {channelsByGroup.map((g, i) => {
+            if (budget <= 0) return null;
+            const items = g.items.slice(0, budget);
+            budget -= items.length;
+            return renderGroup(
+              g,
+              i,
+              cardView
+                ? renderCardGrid(items, "p-3")
+                : items.map((c: any, j: number) => (
+                    <div key={c.id}>
+                      {j > 0 ? <Separator /> : null}
+                      <div className={c.inactive ? "opacity-50" : undefined}>
+                        {renderChannelItem(c)}
+                      </div>
                     </div>
-                  </div>
-                )),
-          ),
-        )}
-      </div>
+                  )),
+            );
+          })}
+        </div>
+        {spacer}
+      </>
     );
+  }
 
-  if (cardView) return renderCardGrid(channels);
+  const shown = limit < channels.length ? channels.slice(0, limit) : channels;
+
+  if (cardView)
+    return (
+      <>
+        {renderCardGrid(shown)}
+        {spacer}
+      </>
+    );
 
   if (channels.length > 0)
     return (
-      <div className={panelClass}>
-        {channels.map((c, i) => (
-          <div key={c.id}>
-            {i > 0 ? <Separator /> : null}
-            <div className={c.inactive ? "opacity-50" : undefined}>{renderChannelItem(c)}</div>
-          </div>
-        ))}
-      </div>
+      <>
+        <div className={panelClass}>
+          {shown.map((c, i) => (
+            <div key={c.id}>
+              {i > 0 ? <Separator /> : null}
+              <div className={c.inactive ? "opacity-50" : undefined}>{renderChannelItem(c)}</div>
+            </div>
+          ))}
+        </div>
+        {spacer}
+      </>
     );
 
   if (loading)

@@ -4,18 +4,10 @@ import {
   type TouchEvent,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-
-// `useLayoutEffect` is a no-op during SSR, so fall back to `useEffect` there to
-// silence the React warning. Client-side it runs synchronously after DOM
-// mutations but before paint, which lets portal targets settle before the
-// browser shows the page (no "segments appear one frame later" flicker).
-export const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const subscribeNever = () => () => {};
 
@@ -92,22 +84,55 @@ export function useHasBeenTrue(value: boolean) {
   return hasBeen || value;
 }
 
-export function useDomElement<T extends HTMLElement = HTMLElement>(id: string) {
-  const [element, setElement] = useState<T | null>(null);
+// Elements other components portal into (the nav's slots for a page's controls, a player's
+// subtitle overlay), by name: each registers itself when it mounts (portalTargetRef), and the
+// components portalling into it follow it (usePortalTarget), in the same commit, rather than
+// searching the document whenever it changes.
+const portalTargets = new Map<string, HTMLElement>();
+const portalListeners = new Map<string, Set<() => void>>();
+const portalRefs = new Map<string, (el: HTMLElement | null) => () => void>();
 
-  useIsomorphicLayoutEffect(() => {
-    const update = () =>
-      setElement((prev) => {
-        const next = document.getElementById(id) as T | null;
-        return prev === next ? prev : next;
-      });
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [id]);
+function announcePortalTarget(name: string) {
+  for (const listener of portalListeners.get(name) ?? []) listener();
+}
 
-  return element;
+export function portalTargetRef(name: string) {
+  let ref = portalRefs.get(name);
+  if (!ref) {
+    ref = (el) => {
+      if (el) portalTargets.set(name, el);
+      announcePortalTarget(name);
+      return () => {
+        if (portalTargets.get(name) === el) portalTargets.delete(name);
+        announcePortalTarget(name);
+      };
+    };
+    portalRefs.set(name, ref);
+  }
+  return ref;
+}
+
+const portalSubscribers = new Map<string, (listener: () => void) => () => void>();
+const noPortalTarget = () => null;
+
+export function usePortalTarget(name: string): HTMLElement | null {
+  let subscribe = portalSubscribers.get(name);
+  if (!subscribe) {
+    subscribe = (listener) => {
+      let listeners = portalListeners.get(name);
+      if (!listeners) portalListeners.set(name, (listeners = new Set()));
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    };
+    portalSubscribers.set(name, subscribe);
+  }
+  return useSyncExternalStore(
+    subscribe,
+    () => (name ? (portalTargets.get(name) ?? null) : null),
+    noPortalTarget,
+  );
 }
 
 export function useSwipeTabs(onSwipe: (direction: -1 | 1) => void, threshold = 50) {

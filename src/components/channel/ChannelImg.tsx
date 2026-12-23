@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { getChannelPhoto, getChannelPhotoSrcSet, resizeChannelPhoto } from "@/lib/functions";
 import { preloadImage } from "@/lib/image-preload";
 import { cn } from "@/lib/utils";
+import { channelIntent } from "@/lib/channel-requests";
 
 export function ChannelImg({
   channel,
@@ -88,6 +89,7 @@ export function ChannelImg({
   return (
     <a
       href={channel?.id ? `/channel/${channel.id}` : undefined}
+      {...channelIntent(channel?.id)}
       title={title}
       className="inline-flex shrink-0"
       onClick={(e) => {

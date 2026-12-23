@@ -4,7 +4,6 @@ import { forwardRef, useImperativeHandle, useRef } from "react";
 import { ChatMessage } from "@/components/chat/ChatMessage";
 import { liveTlFontSizeClass } from "@/components/chat/tl-font-size";
 import { TlMessageText } from "@/components/chat/TlMessageText";
-import { checkIOS } from "@/lib/functions";
 import { cn } from "@/lib/utils";
 export type MessageRendererHandle = { scrollToBottom: () => void };
 
@@ -23,22 +22,26 @@ export const MessageRenderer = forwardRef<
       tlBody.current.scrollTop = 0;
   };
   useImperativeHandle(ref, () => ({ scrollToBottom }));
-  const iosClass = checkIOS() ? "scale-y-[-1] !flex-col" : "";
+  // iOS's WebKit mis-scrolls a column-reverse list, so there the list is flipped upside down
+  // instead (and its items back). Picked by CSS, which only iOS's WebKit matches with
+  // -webkit-touch-callout, as the server can't tell iOS apart.
   return (
     <div
       ref={tlBody}
       className={cn(
         "flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain p-1 leading-[1.35] lg:p-3",
         liveTlFontSizeClass(fontSize),
-        iosClass,
+        "supports-[-webkit-touch-callout:none]:flex-col! supports-[-webkit-touch-callout:none]:scale-y-[-1]",
       )}
     >
-      <div className={iosClass}>
+      <div className="supports-[-webkit-touch-callout:none]:flex-col! supports-[-webkit-touch-callout:none]:scale-y-[-1]">
         {tlHistory.map((item, index) => (
           <ChatMessage key={item.key} source={item} hideAuthor={hideAuthor(item, index)} />
         ))}
       </div>
-      <div className={`text-center ${iosClass}`}>{children}</div>
+      <div className="text-center supports-[-webkit-touch-callout:none]:flex-col! supports-[-webkit-touch-callout:none]:scale-y-[-1]">
+        {children}
+      </div>
     </div>
   );
 });

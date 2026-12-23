@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { API_HEADERS, SEARCH_URL } from "@/lib/server/holodex";
 import { VIDEO_SEARCH_MAX_LIMIT, videoSearchBody, videoSearchPage } from "@/lib/video-search";
 
-const SEARCH_URL = "https://holodex.net/api/v3/search/videoSearch";
 const MAX_ORGANIZATIONS = 32;
 
 type OrgRequest = { org: string; offset: number };
@@ -29,11 +29,7 @@ export async function POST(request: NextRequest) {
       try {
         const response = await fetch(SEARCH_URL, {
           method: "POST",
-          headers: {
-            "content-type": "application/json",
-            origin: "https://holodex.net",
-            referer: "https://holodex.net/",
-          },
+          headers: { ...API_HEADERS, "content-type": "application/json" },
           body: JSON.stringify(search),
           cache: "no-store",
           signal: AbortSignal.timeout(30_000),

@@ -1,279 +1,89 @@
-"use client";
-
-import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { Suspense, useEffect, useMemo } from "react";
-import { Card } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyMedia } from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
-import { GenericListLoader } from "@/components/video/GenericListLoader";
-import { VideoCardList } from "@/components/video/VideoCardList";
-import { api } from "@/lib/api";
-import { ALL_VTUBERS_ORG } from "@/lib/consts";
 import { searchTypeFromParams } from "@/lib/functions";
-import { Search } from "@/lib/icons";
-import { videoStartTimestamp } from "@/lib/video-format";
-import {
-  VIDEO_SEARCH_MAX_LIMIT,
-  type VideoSearchPage,
-  type VideoSearchQuery,
-} from "@/lib/video-search";
+import { loadSearchQuery, SEARCH_PAGE_LENGTH, searchCacheKeyFor } from "@/lib/search-query";
+import { within } from "@/lib/server/api-seed";
+import { Awaiting, markSettled, settledWith } from "@/lib/server/in-hand";
+import { readBootState } from "@/lib/server/boot-state";
+import { cachedVideoSearch } from "@/lib/server/video-search";
+import { type VideoSearchPage, videoSearchBody, videoSearchPage } from "@/lib/video-search";
+import { SearchResults, SearchWaiting } from "./search-page";
 
-const pageLength = 30;
-const ORG_SOURCE_BATCH_SIZE = VIDEO_SEARCH_MAX_LIMIT;
-// The v3 sort for each sort the search filters offer.
-const SEARCH_SORTS: Record<string, string> = {
-  newest: "latest",
-  oldest: "oldest",
-  longest: "longest",
-};
-
-type SearchFilterItem = { type: string; value: string; text: string };
-type OrgSource = {
-  chunks: Map<number, VideoSearchPage>;
-  items: any[];
-  exhausted: boolean;
-  unavailable: boolean;
-};
-
-// The v3 search for the filters in the URL. Text matches titles only (the "title & desc" type
-// is kept so existing search links still work), channel filters match VTuber channels only, and
-// "All VTubers" among the orgs means no org filter.
-function buildSearchQuery(items: SearchFilterItem[], sort: string, type: string): VideoSearchQuery {
-  const titles: string[] = [];
-  const q = {
-    type: type === "all" ? ["stream", "clip"] : [type],
-    vtuber: [] as string[],
-    topic: [] as string[],
-    org: [] as string[],
+// Opening a search loads the page of results the URL is on with the page, which goes out once it has, so the first
+// paint shows the results. (A search in several orgs merges one search per org, which the page
+// does itself; so does a client-side navigation, which renders at once.)
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [params, { isDocumentRequest }] = await Promise.all([searchParams, readBootState()]);
+  const get = (name: string) => {
+    const value = params[name];
+    return (Array.isArray(value) ? value[0] : value) ?? null;
   };
-  for (const item of items) {
-    const text = String(item.text ?? "").trim();
-    if (item.type === "title & desc" && text) titles.push(text);
-    else if (item.type === "channel") q.vtuber.push(item.value);
-    else if (item.type === "topic") q.topic.push(item.value);
-    else if (item.type === "org" && !q.org.includes(item.value)) q.org.push(item.value);
+  const q = get("q");
+  const sort = get("sort") || "newest";
+  const type = searchTypeFromParams({ get });
+  const key = searchCacheKeyFor(q, sort, type);
+  if (!isDocumentRequest || !key) return <SearchResults />;
+  // As the list's parsePage has it.
+  const pageNumber = Math.max(1, Number.parseInt(get("page") || "1", 10) || 1);
+  const page = keptPage(`${key}|${pageNumber}`, () => loadPage(q!, sort, type, pageNumber));
+  return (
+    <Awaiting data={[page]} fallback={<SearchWaiting />}>
+      <LoadedSearch searchKey={key} pageNumber={pageNumber} page={page} />
+    </Awaiting>
+  );
+}
+
+async function LoadedSearch({
+  searchKey,
+  pageNumber,
+  page,
+}: {
+  searchKey: string;
+  pageNumber: number;
+  page: Promise<VideoSearchPage | null>;
+}) {
+  const loaded = await within(page);
+  return (
+    <SearchResults
+      serverPage={loaded ? { key: searchKey, number: pageNumber, page: loaded } : undefined}
+    />
+  );
+}
+
+// Pages of results the server loaded, by search and page, to render the same page again (a reload,
+// opening it again, a link to it) at once; concurrent requests share one load.
+const PAGE_FRESH_MS = 60_000;
+const MAX_PAGES = 200;
+const pages = new Map<string, { at: number; page: Promise<VideoSearchPage | null> }>();
+
+function keptPage(key: string, load: () => Promise<VideoSearchPage | null>) {
+  const hit = pages.get(key);
+  if (hit && Date.now() - hit.at < PAGE_FRESH_MS) return hit.page;
+  const page = markSettled(load());
+  pages.delete(key);
+  pages.set(key, { at: Date.now(), page });
+  void page.then((value) => {
+    if (value == null) pages.delete(key);
+    else pages.set(key, { at: Date.now(), page: settledWith(value) });
+  });
+  if (pages.size > MAX_PAGES) pages.delete(pages.keys().next().value!);
+  return page;
+}
+
+// A page of the search's results, as the list would request it, or null if the search is in
+// several orgs or fails.
+async function loadPage(q: string, sort: string, type: string, pageNumber: number) {
+  try {
+    const query = await loadSearchQuery(q, sort, type);
+    if (query.q.org.length > 1) return null;
+    const offset = (pageNumber - 1) * SEARCH_PAGE_LENGTH;
+    const body = videoSearchBody(query, offset, SEARCH_PAGE_LENGTH);
+    if (!body) return null;
+    const data = await cachedVideoSearch(JSON.stringify(body));
+    return data == null ? null : videoSearchPage(data);
+  } catch {
+    return null;
   }
-  if (q.org.includes(ALL_VTUBERS_ORG)) q.org = [];
-  return {
-    q: titles.length ? { ...q, search: titles.join(" ") } : q,
-    sort: SEARCH_SORTS[sort] ?? SEARCH_SORTS.newest,
-  };
-}
-
-async function loadSearchQuery(query: string, sort: string, type: string) {
-  const { csv2json } = await import("json-2-csv");
-  return buildSearchQuery((await csv2json(query)) as SearchFilterItem[], sort, type);
-}
-
-// Pages of a search in several orgs. v3 would match only videos involving every listed org, so
-// each org is searched on its own and the results merged, newest/oldest/longest first. Pages load
-// on demand; the list loader preloads the next page.
-function createOrgSearch(query: VideoSearchQuery, sort: string) {
-  const orgSources = new Map<string, OrgSource>(
-    (query.q.org as string[]).map((org) => [
-      org,
-      { chunks: new Map(), items: [], exhausted: false, unavailable: false },
-    ]),
-  );
-  const pendingOrgRequests = new Map<string, Promise<void>>();
-
-  const rebuildOrgSource = (source: OrgSource) => {
-    const items: any[] = [];
-    let expectedOffset = 0;
-    let total: number | null = null;
-    let exhausted = source.unavailable;
-    const chunks = [...source.chunks.entries()].sort(([a], [b]) => a - b);
-    for (const [offset, page] of chunks) {
-      if (offset !== expectedOffset) break;
-      items.push(...page.items);
-      if (page.total !== null) total = page.total;
-      expectedOffset += page.items.length;
-      if (
-        !exhausted &&
-        (page.items.length === 0 ||
-          (total !== null ? items.length >= total : page.items.length < ORG_SOURCE_BATCH_SIZE))
-      ) {
-        exhausted = true;
-        break;
-      }
-    }
-    source.items = items;
-    source.exhausted = exhausted;
-  };
-
-  const startOrgBatch = (requests: Array<{ org: string; offset: number }>) => {
-    const keys = requests.map(({ org, offset }) => `${org}:${offset}`);
-    let tracked: Promise<void>;
-    tracked = api
-      .searchVideoByOrgs(query, requests, ORG_SOURCE_BATCH_SIZE)
-      .then((response) => {
-        for (const result of response.data?.results || []) {
-          const source = orgSources.get(String(result.org || ""));
-          if (!source) continue;
-          if (result.failed) source.unavailable = true;
-          else source.chunks.set(Math.max(0, Number(result.offset) || 0), result.data);
-          rebuildOrgSource(source);
-        }
-      })
-      .finally(() => {
-        for (const key of keys) {
-          if (pendingOrgRequests.get(key) === tracked) pendingOrgRequests.delete(key);
-        }
-      });
-    for (const key of keys) pendingOrgRequests.set(key, tracked);
-    return tracked;
-  };
-
-  // Loads until every org has `required` results or no more; a batch already on its way for an
-  // org (say, the preloaded next page) is awaited rather than requested again.
-  const ensureOrgResults = async (required: number) => {
-    while (true) {
-      const waiters: Promise<void>[] = [];
-      const requests: Array<{ org: string; offset: number }> = [];
-      for (const [org, source] of orgSources) {
-        if (source.exhausted || source.items.length >= required) continue;
-        const pending = pendingOrgRequests.get(`${org}:${source.items.length}`);
-        if (pending) waiters.push(pending);
-        else requests.push({ org, offset: source.items.length });
-      }
-      if (requests.length) waiters.push(startOrgBatch(requests));
-      if (!waiters.length) return;
-      await Promise.all(waiters);
-    }
-  };
-
-  const mergeResults = () => {
-    const uniqueItems: any[] = [];
-    const seen = new Set<string>();
-    for (const source of orgSources.values()) {
-      for (const item of source.items) {
-        if (!item?.id || seen.has(item.id)) continue;
-        seen.add(item.id);
-        uniqueItems.push(item);
-      }
-    }
-    return uniqueItems
-      .map((item, index) => ({
-        item,
-        index,
-        id: String(item.id),
-        startTime: videoStartTimestamp(item),
-      }))
-      .sort((a, b) => {
-        if (sort === "longest") {
-          return (
-            (Number(b.item.duration) || 0) - (Number(a.item.duration) || 0) ||
-            b.id.localeCompare(a.id) ||
-            a.index - b.index
-          );
-        }
-        if (sort === "oldest") {
-          return a.startTime - b.startTime || a.id.localeCompare(b.id) || a.index - b.index;
-        }
-        return b.startTime - a.startTime || b.id.localeCompare(a.id) || a.index - b.index;
-      })
-      .map(({ item }) => item);
-  };
-
-  return async (offset: number, limit: number) => {
-    const pageEnd = offset + limit;
-    let requiredPerOrg = pageEnd;
-    let merged: any[] = [];
-    let exhausted = false;
-    do {
-      await ensureOrgResults(requiredPerOrg);
-      merged = mergeResults();
-      exhausted = [...orgSources.values()].every((source) => source.exhausted);
-      requiredPerOrg += ORG_SOURCE_BATCH_SIZE;
-    } while (merged.length < pageEnd && !exhausted);
-    return {
-      items: merged.slice(offset, pageEnd),
-      total: exhausted ? merged.length : Math.max(merged.length + limit, offset + limit * 2),
-      offset,
-    };
-  };
-}
-
-export default function SearchPage() {
-  return (
-    <Suspense fallback={null}>
-      <SearchResults />
-    </Suspense>
-  );
-}
-
-function SearchResults() {
-  const searchParams = useSearchParams();
-  const t = useTranslations();
-  const executedQuery = searchParams.get("q");
-  const filterSort = searchParams.get("sort") || "newest";
-  const filterType = searchTypeFromParams(searchParams);
-  const searchCacheKey =
-    executedQuery && executedQuery.length >= 5
-      ? `search:v9:${filterType}:${filterSort}:${executedQuery}`
-      : "";
-
-  useEffect(() => {
-    document.title = executedQuery ? "Search Results - Holodex" : "Search - Holodex";
-  }, [executedQuery]);
-
-  const searchVideo = useMemo(() => {
-    if (!executedQuery || executedQuery.length < 5) return null;
-    let queryPromise: ReturnType<typeof loadSearchQuery> | null = null;
-    let orgSearch: ReturnType<typeof createOrgSearch> | null = null;
-    return async (offset: number, limit: number) => {
-      const query = await (queryPromise ??= loadSearchQuery(executedQuery, filterSort, filterType));
-      if (query.q.org.length > 1) {
-        orgSearch ??= createOrgSearch(query, filterSort);
-        return orgSearch(offset, limit);
-      }
-      return { ...(await api.searchVideo(query, offset, limit)), offset };
-    };
-  }, [executedQuery, filterSort, filterType]);
-
-  return (
-    <section className="mx-auto min-h-screen w-full max-w-[1600px] px-5 pb-10 pt-[calc(var(--nav-total-height,120px)+0.75rem)] sm:px-8 lg:px-10 xl:px-12">
-      {searchVideo === null ? (
-        <Empty className="relative z-0 flex-none gap-2 rounded-none px-0 py-16 md:px-0 md:py-16">
-          <EmptyMedia className="mb-0 text-muted-foreground">
-            <Search className="h-8 w-8" />
-          </EmptyMedia>
-          <EmptyDescription className="leading-normal text-muted-foreground">
-            {t("views.search.useSearchBar")}
-          </EmptyDescription>
-        </Empty>
-      ) : (
-        <GenericListLoader
-          key={searchCacheKey}
-          cacheKey={searchCacheKey}
-          keepPreviousData
-          paginate
-          preloadAdjacent
-          perPage={pageLength}
-          loadFn={searchVideo}
-        >
-          {({ data, isLoading }) => (
-            <div className="relative z-0 px-2">
-              {isLoading && data.length === 0 ? (
-                <div className="flex min-h-48 w-full items-center justify-center px-6 py-10">
-                  <Card className="inline-flex flex-row items-center gap-3 rounded-lg px-4 py-3">
-                    <Spinner />
-                    <span className="text-sm font-medium">{t("views.search.searching")}</span>
-                  </Card>
-                </div>
-              ) : null}
-              <VideoCardList
-                videos={data}
-                includeChannel
-                displayStartTime
-                cols={{ xs: 1, sm: 3, md: 4, lg: 5, xl: 6 }}
-                className={isLoading && data.length === 0 ? "hidden" : undefined}
-              />
-            </div>
-          )}
-        </GenericListLoader>
-      )}
-    </section>
-  );
 }

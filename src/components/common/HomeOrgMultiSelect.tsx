@@ -4,20 +4,18 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ALL_VTUBERS_ORG, DEFAULT_ORG } from "@/lib/consts";
+import { HOME_TABS } from "@/lib/cookie-codec";
 import { formatOrgDisplayName } from "@/lib/functions";
-import { Building, ChevronDown, RotateCcw } from "@/lib/icons";
+import { preloadHomeOrgs } from "@/lib/home-preload";
+import { Building, ChevronDown } from "@/lib/icons";
+import {
+  loadHomeOrgPickerPanel,
+  preloadOnIntent,
+  useLoadedModule,
+  useWarmWhenSettled,
+} from "@/lib/lazy";
 import { useAppState } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -117,6 +115,9 @@ export function HomeOrgMultiSelect({
   const [draftSelectedNames, setDraftSelectedNames] = useState<string[]>([]);
   const draftSelectedNamesRef = useRef<string[]>([]);
   const allVtubersLabel = t("component.search.allVtubers");
+  // The picker opens once its panel's code is there, whole (see useLoadedModule).
+  const picker = useLoadedModule(loadHomeOrgPickerPanel, open);
+  useWarmWhenSettled(loadHomeOrgPickerPanel);
 
   const formatSelectionLabel = useCallback(
     (name: string) => (name === ALL_VTUBERS_ORG ? allVtubersLabel : formatOrgDisplayName(name)),
@@ -182,6 +183,9 @@ export function HomeOrgMultiSelect({
     const value = typeof next === "function" ? next(draftSelectedNamesRef.current) : next;
     draftSelectedNamesRef.current = value;
     setDraftSelectedNames(value);
+    // Home applies the selection as the picker closes: its lists start loading now.
+    if (!manualApply)
+      preloadHomeOrgs(value, app.homeNav?.tab ?? HOME_TABS.LIVE_UPCOMING, app.settings.clipLangs);
   }
 
   async function openSelector() {
@@ -203,6 +207,13 @@ export function HomeOrgMultiSelect({
     setSearch("");
   }
 
+  // An org pointed at in the picker starts loading before it's picked: a list the server doesn't
+  // have yet takes the API 1-2s (picking it would start it too, see setDraftSelection).
+  function preloadOrg(name: string) {
+    if (!manualApply && !draftSelectedNamesRef.current.includes(name))
+      preloadHomeOrgs([name], app.homeNav?.tab ?? HOME_TABS.LIVE_UPCOMING, app.settings.clipLangs);
+  }
+
   function toggleName(name: string) {
     setDraftSelection((prev) =>
       prev.includes(name) ? prev.filter((value) => value !== name) : [...prev, name],
@@ -216,7 +227,7 @@ export function HomeOrgMultiSelect({
   if (hideTrigger) return null;
 
   return (
-    <Popover open={open} onOpenChange={closeSelector}>
+    <Popover open={open && !!picker} onOpenChange={closeSelector}>
       <PopoverTrigger
         render={
           <Button
@@ -224,6 +235,7 @@ export function HomeOrgMultiSelect({
             variant={buttonVariant as any}
             pressHighlight={buttonPressHighlight}
             aria-label={multipleSelected ? triggerLabel : undefined}
+            {...preloadOnIntent(loadHomeOrgPickerPanel)}
             className={cn(
               "justify-between transition-colors",
               className,
@@ -247,81 +259,22 @@ export function HomeOrgMultiSelect({
         initialFocus={false}
         className="w-[min(92vw,26.5rem)] p-0"
       >
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={search}
-            onValueChange={setSearch}
-            placeholder={t("component.search.searchOrganizations")}
+        {picker ? (
+          <picker.HomeOrgPickerPanel
+            search={search}
+            onSearch={setSearch}
+            showClearChip={showQuickSelectAll}
+            selectedNames={workingSelectedNames}
+            selectedSet={selectedSet}
+            quickSelectNames={quickSelectOrgNames}
+            orgs={filteredOrgs}
+            clearLabel={clearLabel}
+            onToggle={toggleName}
+            onIntent={preloadOrg}
+            onClear={clearSelection}
+            onApply={() => closeSelector(false)}
           />
-          <CommandGroup heading={t("component.search.quickSelect")} className="pb-2">
-            <div className="flex flex-wrap gap-1.5">
-              {showQuickSelectAll ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={workingSelectedNames.length === 0 ? "default" : "secondary"}
-                  onClick={clearSelection}
-                >
-                  {clearLabel}
-                </Button>
-              ) : null}
-              {quickSelectOrgNames.map((name) => {
-                const label = formatOrgDisplayName(name);
-                const selected = selectedSet.has(name);
-                return (
-                  <Button
-                    key={name}
-                    type="button"
-                    size="sm"
-                    variant={selected ? "default" : "secondary"}
-                    onClick={() => toggleName(name)}
-                  >
-                    {label}
-                  </Button>
-                );
-              })}
-            </div>
-          </CommandGroup>
-
-          <CommandSeparator />
-
-          <div className="px-3 pt-2 pb-1.5 text-xs font-medium text-muted-foreground">
-            {workingSelectedNames.length
-              ? t("component.search.selectedCount", { count: workingSelectedNames.length })
-              : t("component.search.organizations")}
-          </div>
-
-          <CommandList className="max-h-[16rem] overscroll-contain">
-            <CommandGroup className="pt-0">
-              {filteredOrgs.length === 0 ? (
-                <CommandEmpty>{t("component.search.noOrganizationsFound")}</CommandEmpty>
-              ) : null}
-              {filteredOrgs.map((org) => {
-                const selected = selectedSet.has(org.name);
-                return (
-                  <CommandItem
-                    key={org.name}
-                    value={org.name}
-                    data-checked={selected}
-                    onSelect={() => toggleName(org.name)}
-                  >
-                    <Checkbox checked={selected} aria-label={org.name} />
-                    {formatOrgDisplayName(org.name)}
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-          <div className="flex items-center justify-between gap-2 border-t p-2">
-            <Button type="button" size="sm" variant="ghost" onClick={clearSelection}>
-              <RotateCcw className="size-4" />
-              {clearLabel}
-            </Button>
-            <Button type="button" size="sm" onClick={() => closeSelector(false)}>
-              {t("component.common.apply")}
-            </Button>
-          </div>
-        </Command>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

@@ -10,6 +10,9 @@ import {
   dayjs,
   formatDuration,
   getDayjsLocale,
+  inZone,
+  intlLocale,
+  isNextDay,
   relativeTimeFormatter,
   TIMESTAMP_REGEX,
   timestampToSeconds,
@@ -112,31 +115,77 @@ export function videoTitle(v: any, useEnglish = true) {
   return decodeHTMLEntities(t || "");
 }
 
-function videoImageOfSize(v: any, size: ThumbnailSize, forceJpg?: boolean) {
+// YouTube's thumbnails from 640px up as WebP, about half the bytes of its JPEG (sddefault: 45KB
+// against 86KB a card, over 186 live, upcoming and past videos), and served for exactly the
+// videos the JPEG is. At 320px and below the WebP is no smaller (4% larger), so those stay JPEG.
+const webpSize = (size: ThumbnailSize) => size === "standard" || size === "maxres";
+
+const youtubeThumbnail = (v: any) =>
+  !!v?.id && !v.thumbnail && !twitchLoginOf(v) && v.type !== "placeholder";
+
+// The width a card is drawn at in a grid laid out by grid-cols-by-width (globals.css), as an
+// <img sizes>: the grid's columns at its breakpoints, in the page container home, search and
+// channels share (at most 1600px, 20/32/40/48px of padding from 640/1024/1280px), less the 8px
+// gaps. Where the padding changes within a range of columns the smaller one is used, so the image
+// picked errs larger. The server's preloads use the same string, so they fetch what the card's
+// <img> picks. Sizes taken a little over (without the padding) made Chrome take the 640px image
+// for every card where the 480px one covers it.
+type GridColumns = { xs: number; sm: number; md: number; lg: number; xl: number };
+export function gridImageSizes(cols: GridColumns) {
+  const card = (n: number, padding: number) => `calc((100vw - ${padding + (n - 1) * 8}px) / ${n})`;
+  const capped = (n: number) => `${Math.floor((1600 - 96 - (n - 1) * 8) / n)}px`;
+  return [
+    `(min-width: 1904px) ${capped(cols.xl)}`,
+    `(min-width: 1600px) ${capped(cols.lg)}`,
+    `(min-width: 1264px) ${card(cols.lg, 80)}`,
+    `(min-width: 960px) ${card(cols.md, 64)}`,
+    `(min-width: 600px) ${card(cols.sm, 40)}`,
+    card(cols.xs, 40),
+  ].join(", ");
+}
+
+function videoImageOfSize(v: any, size: ThumbnailSize) {
   if (v.thumbnail) return thumbnailImage(v.thumbnail, size);
   const login = twitchLoginOf(v);
   if (login) return twitchPreviewUrl(login, size);
   if (v.type === "placeholder") return getChannelPhoto(v.channel_id || v.channel?.id);
-  return getVideoThumbnails(v.id, !forceJpg)[size];
+  return getVideoThumbnails(v.id, webpSize(size))[size];
 }
 
-export function videoImage(
-  v: any,
-  opts: { horizontal?: boolean; colSize?: number; forceJpg?: boolean } = {},
-) {
+export function videoImage(v: any, opts: { horizontal?: boolean; colSize?: number } = {}) {
   if (!v) return "";
-  return videoImageOfSize(v, sizeForVideo(opts), opts.forceJpg);
+  return videoImageOfSize(v, sizeForVideo(opts));
 }
 
-// A preload for the image videoImage() picks, for the server, which doesn't know the screen's
-// pixel density: where the choice depends on it, both candidates as a density srcset.
-export function videoImagePreload(
+// The image videoImage() picks, as the server can give it, not knowing the screen's pixel
+// density: where the choice depends on it, both candidates as a density srcset, which the
+// browser picks from. A card's image is given so, so that the server's and the browser's agree.
+//
+// A card in a grid laid out by grid-cols-by-width is given `sizes` (see gridImageSizes) and its
+// YouTube thumbnail in three widths, and the browser takes the smallest that covers the card's
+// device pixels: 320px on 1× screens, the 480px JPEG (25KB on average) on 2× and 3× ones, where
+// the 640px image was 46KB as WebP and 88KB as JPEG, and 640px for larger cards. The 480px image
+// is declared 540w, so it serves cards up to 540 device pixels (a 390px phone's at 3×, 513; a
+// 1440px screen's at 2×, 530), drawn at most 1.125× its size: sharper than YouTube's own phone
+// feed, which draws its 480px image across the screen. Declared at its width, the 640px image
+// was taken for those cards.
+const HQ_DECLARED_WIDTH = 540;
+export function videoImageSet(
   v: any,
-  opts: { horizontal?: boolean; colSize?: number; forceJpg?: boolean } = {},
-): { href: string; imageSrcSet?: string } {
+  opts: { horizontal?: boolean; colSize?: number; sizes?: string } = {},
+): { href: string; imageSrcSet?: string; imageSizes?: string } {
+  if (opts.sizes && !opts.horizontal && youtubeThumbnail(v)) {
+    const jpg = getVideoThumbnails(v.id, false);
+    const webp = getVideoThumbnails(v.id, true);
+    return {
+      href: jpg.medium,
+      imageSrcSet: `${jpg.medium} 320w, ${jpg.high} ${HQ_DECLARED_WIDTH}w, ${webp.standard} 640w`,
+      imageSizes: opts.sizes,
+    };
+  }
   if (!densityDependent(opts)) return { href: videoImage(v, opts) };
-  const medium = videoImageOfSize(v, "medium", opts.forceJpg);
-  const standard = videoImageOfSize(v, "standard", opts.forceJpg);
+  const medium = videoImageOfSize(v, "medium");
+  const standard = videoImageOfSize(v, "standard");
   return medium === standard
     ? { href: medium }
     : { href: medium, imageSrcSet: `${medium} 1x, ${standard} 2x` };
@@ -208,8 +257,14 @@ export function sortVideosForTab(items: any[], isArchive: boolean) {
     .map(({ item }) => item);
 }
 
-export const absoluteTime = (v: any, lang: string, displayStartTime = false) =>
-  titleTimeString(displayStartTime ? videoStartTime(v) : videoDisplayTime(v), lang);
+export const absoluteTime = (
+  v: any,
+  lang: string,
+  displayStartTime = false,
+  timeZone?: string,
+  now = Date.now(),
+) =>
+  titleTimeString(displayStartTime ? videoStartTime(v) : videoDisplayTime(v), lang, timeZone, now);
 
 /**
  * Compact, space-saving time label for the video card meta row.
@@ -235,35 +290,38 @@ export function compactVideoTime(
   lang: string,
   now = Date.now(),
   displayStartTime = false,
+  timeZone?: string,
 ): string {
   if (!v) return "";
   if (v.status === "live") return "";
-  const target = dayjs(
+  const at = dayjs(
     v.status === "upcoming"
       ? v.start_scheduled || v.available_at
       : displayStartTime
         ? videoStartTime(v)
         : videoDisplayTime(v),
   );
-  if (!target.isValid()) return "";
-  const n = dayjs(now);
-  const diffMs = target.valueOf() - n.valueOf();
+  if (!at.isValid()) return "";
+  const diffMs = at.valueOf() - now;
   const absMs = Math.abs(diffMs);
-  const fmtTime = target.locale(getDayjsLocale(lang)).format("LT");
-  const fmtDay = target.locale(getDayjsLocale(lang)).format("ddd");
-  const dateLabel = sameYear(target, n) ? target.format("M/D") : target.format("M/D/YY");
   if (v.status === "upcoming") {
-    if (diffMs < 0) return "soon";
+    // Under a minute away is "soon" too: the server's "0m" would be the browser's "soon" a moment
+    // later.
+    if (diffMs < 60_000) return "soon";
     if (absMs < 4 * 3_600_000) return shortDur(absMs);
-    if (isSameDay(target, n)) return fmtTime;
-    if (isNextDay(target, n)) return `${shortLabel("tom", lang)} ${fmtTime}`;
-    if (absMs < 7 * 86_400_000) return `${fmtDay} ${fmtTime}`;
-    return dateLabel;
+    // Only calendar days need the time zone, and each format only its own branch: a list
+    // formats a label for every card as it renders.
+    const target = inZone(at, timeZone);
+    const n = inZone(dayjs(now), timeZone);
+    const fmtTime = () => target.locale(getDayjsLocale(lang)).format("LT");
+    if (isSameDay(target, n)) return fmtTime();
+    if (isNextDay(target, n)) return `${shortLabel("tom", lang)} ${fmtTime()}`;
+    if (absMs < 7 * 86_400_000)
+      return `${target.locale(getDayjsLocale(lang)).format("ddd")} ${fmtTime()}`;
+    return sameYear(target, n) ? target.format("M/D") : target.format("M/D/YY");
   }
   // past
-  const loc =
-    Intl.DateTimeFormat.supportedLocalesOf([lang || "", getDayjsLocale(lang)].filter(Boolean))[0] ||
-    "en";
+  const loc = intlLocale(lang, "date");
   if (absMs < 60_000) return diffMs > 0 ? "soon" : "just now";
   if (absMs < 86_400_000) {
     const rtf = relativeTimeFormatter(loc);
@@ -271,26 +329,58 @@ export function compactVideoTime(
       ? rtf.format(Math.round(diffMs / 60_000), "minute")
       : rtf.format(Math.round(diffMs / 3_600_000), "hour");
   }
-  return pastDateFormatter(loc).format(target.valueOf());
+  return pastDateFormat(loc, timeZone)(at.valueOf());
 }
 
-const pastDateFormatters: Record<string, Intl.DateTimeFormat> = {};
+// A past date with its time ("Dec 21, 9:00 AM"), the same in every browser and on the server.
+// Engines format the two together differently (Safari and Bun, which renders the page, say
+// "Dec 21 at 9:00 AM", where Chrome says "Dec 21, 9:00 AM"), and the server's text must be the
+// browser's, or React renders the part of the page again. Formatted apart, the date and the time
+// agree, so they're joined here: with a space where the locale joins them with one, else a comma.
+const pastDateFormats: Record<string, (at: number) => string> = {};
 
-function pastDateFormatter(locale: string) {
-  pastDateFormatters[locale] ||= new Intl.DateTimeFormat(locale, {
+function pastDateFormat(locale: string, timeZone?: string) {
+  const key = `${locale}|${timeZone ?? ""}`;
+  return (pastDateFormats[key] ||= pastDateFormatFor(locale, timeZone));
+}
+
+function pastDateFormatFor(locale: string, timeZone?: string) {
+  const dateFormat = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone });
+  const timeFormat = new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  });
+  // Some engines end the time with a word others leave out (Thai's "น."): it's left out.
+  const time = (at: number) => {
+    const parts = timeFormat.formatToParts(at);
+    while (parts.at(-1)?.type === "literal") parts.pop();
+    return parts.map((part) => part.value).join("");
+  };
+  // Where the locale puts the time, and what goes between, from how it formats them together.
+  const sample = Date.UTC(2000, 0, 2, 3, 4);
+  const both = new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  });
-  return pastDateFormatters[locale];
+    timeZone,
+  }).format(sample);
+  const [d, t] = [both.indexOf(dateFormat.format(sample)), both.indexOf(time(sample))];
+  const timeFirst = t >= 0 && d > t;
+  const between = timeFirst
+    ? both.slice(t + time(sample).length, d)
+    : both.slice(d + dateFormat.format(sample).length, t);
+  const joiner = d >= 0 && t >= 0 && /^\s+$/.test(between) ? " " : ", ";
+  return (at: number) =>
+    (timeFirst
+      ? time(at) + joiner + dateFormat.format(at)
+      : dateFormat.format(at) + joiner + time(at)
+    ).replace(/[\u00a0\u202f]/g, " ");
 }
 
 function isSameDay(a: any, b: any) {
   return a.format("YYYY-MM-DD") === b.format("YYYY-MM-DD");
-}
-function isNextDay(a: any, b: any) {
-  return a.format("YYYY-MM-DD") === b.add(1, "day").format("YYYY-MM-DD");
 }
 function sameYear(a: any, b: any) {
   return a.format("YYYY") === b.format("YYYY");

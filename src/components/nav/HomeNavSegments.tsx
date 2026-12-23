@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { HOME_TABS } from "@/lib/cookie-codec";
 import { Archive, Clapperboard, Heart, Home, Radio, Users } from "@/lib/icons";
+import { intentHandlers } from "@/lib/intent";
 
 // Nav selection buttons change their highlight instantly — no fade in or out. Colors are excluded from
 // the transition, so the pressed/selected tab snaps straight to its final color (like the settings
@@ -27,6 +28,8 @@ export type HomeNavSegmentsProps = {
   onFavorites: () => void;
   onTab: (tab: number) => void;
   onChannels: () => void;
+  // The Channels button about to be pressed (pointed at, focused, pressed).
+  onChannelsIntent?: () => void;
 };
 
 export function HomeNavSegments({
@@ -38,6 +41,7 @@ export function HomeNavSegments({
   onFavorites,
   onTab,
   onChannels,
+  onChannelsIntent,
 }: HomeNavSegmentsProps) {
   const t = useTranslations();
   const sel = selection;
@@ -131,6 +135,7 @@ export function HomeNavSegments({
           aria-label={t("component.mainNav.channels")}
           title={t("component.mainNav.channels")}
           onClick={onChannels}
+          {...(onChannelsIntent && !is("channels") ? intentHandlers(onChannelsIntent) : null)}
           className={navSegmentClass}
           pressHighlight
           selected={is("channels")}

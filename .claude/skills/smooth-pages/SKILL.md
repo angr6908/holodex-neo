@@ -1,0 +1,85 @@
+---
+name: smooth-pages
+description: How holodex-neo pages must load and appear (no flicker, jumps or needless waits), what the server may cost, and how to prove it in a production build. Use when changing loading states, server data or caches, the store, boot script, nav, cards, watch page, fonts, images or client libraries; when asked if something is fast, cheap or flicker-free; and before a release.
+---
+
+# Smooth pages
+
+Everything appears once, in its final place and size. Nothing waits on what it doesn't need.
+Numbers so far: `docs/performance.md`.
+
+## Done means
+
+- The first frame is final: no placeholder swapped for content, no UTC time turning local.
+- Only new content moves things, and only below what is shown.
+- Waits under 300ms show nothing; a loading state and its content share one box.
+- Each claim has before/after numbers from the tools below. No difference → revert.
+- `bun run typecheck`, `bun run lint` pass; `bun run perf:check` passes before a release.
+
+## Test in
+
+- Visits: first, revisit, in-app navigation, back, tab switch, back/forward cache.
+- Widths 390 and 1440 (more if the nav or a breakpoint changes); 1×, 2×, 3× for images.
+- 4× CPU, +100ms latency. Warm and cold server (`--cold-watch`, a new search).
+- Live/upcoming/past, clips, signed in, images refused (`broken-images.ts`), CJK titles.
+
+Run only the check that decides the question. Never build or typecheck during a sweep.
+
+## Rules
+
+**First frame**
+- `page.tsx` starts the data; what settled goes in the HTML (`Awaiting`, `isSettled`); the rest
+  streams into reserved space. The server waits at most 2.5s.
+- `$RT` is unsettable (boot script); fallbacks stay hidden for 300ms instead.
+- Saved settings the server needs go in the boot cookie; the rest is set by the boot script.
+  Never `useEffect` for first-frame state.
+- Times use `x-vercel-ip-timezone`. Images and frames reserve their size; a failed banner keeps
+  its slot.
+- An infinite list's first render fills the screen and its lookahead (`initialPages`), or its
+  sentinel adds a page just after hydration.
+- Portals don't render on the server: a dialog open from the start draws in place
+  (`DialogInPlace`, `useOpenSinceStart`).
+
+**Hydration**
+- The store applies saved state as a transition (an urgent update can discard server HTML).
+- Decide a wait once, at mount (else React error #467).
+- One Suspense boundary around parts that appear together.
+
+**Speed**
+- Load on intent (hover, focus, press: `lib/intent.ts`), not on scroll-into-view.
+- Popups render from loaded code (`useLoadedModule`), warmed by `useWarmWhenSettled` where their
+  trigger renders. `next/dynamic` suspends on a press and React holds it 300ms.
+- An in-page switch that mounts code or waits for data is a transition (`navigationWait`).
+- Warm a module through the same `import()` as its use, or Turbopack builds it twice.
+- Popups draw whole: data requested with their code, no count-up animations.
+- Watch pages render from held lists; the player is in the HTML; chat waits for playback.
+
+**Cost**
+- One all-orgs live list on the server; viewer counts reused; lookups capped at 800ms.
+- Holodex has no ETag; its `live_viewers`/`ccv` are never read.
+- Grid thumbnails: `srcset` with widths + `sizes` (`videoImageSet`, `gridImageSizes`); a preload
+  carries the same strings. WebP only where smaller (640px and up).
+- Every client library is paid on every first visit: check `page-cost.ts`; load rare code on use.
+  Judge a byte cut by hydration on a phone link (`frames.ts --mbps=9`); unthrottled hides it.
+- Stop test servers: they poll Holodex and YouTube.
+
+**Fonts:** video titles in YouTube's list (Roboto Medium, Arial, system); the interface in Geist.
+CJK from the system font via `lang`; Traditional Chinese is `zh-Hant-TW`. No other web fonts.
+
+## Tools (`scripts/perf/`, see its README)
+
+| Tool | For |
+|---|---|
+| `bun run perf:check` | Release check: build, serve as Vercel, full sweep (~10 min) |
+| `sweep.ts` | Changes after first paint; narrow with `--routes`, `--kinds`, `--widths` |
+| `frames.ts` | One page's frames and screenshots; run 5–10× |
+| `page-cost.ts`, `popup-open.ts` | First-visit bytes and script; press to drawn |
+| `click-to-play.ts`, `watch-html.ts`, `cold-watch-probe.ts` | Watch page timing |
+| `server-meter.ts`, `holodex-cost.ts` | Server requests, CPU, memory |
+
+## Working with the user
+
+- Measure before answering "is it the best?"; answer with numbers and trade-offs.
+- No redundant or long tests. Report from measurements, not from reading code.
+- Keep docs short.
+- Record each correction here.

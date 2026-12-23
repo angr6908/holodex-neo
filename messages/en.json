@@ -4,7 +4,6 @@
       "title": "Could not load content",
       "textBeforeTwitter": "Could not load content. Check ",
       "textAfterTwitter": " or report this via ",
-      "aboutPage": "About page",
       "afterAboutPageHyperlink": ".",
       "refresh": "Refresh",
       "hardRefreshTip": "Tip: hard refresh or clear cache:"
@@ -41,17 +40,13 @@
       "settings": "Settings",
       "login": "Login",
       "logout": "Logout",
-      "MugenClips": "MugenClips <sup>beta</sup>",
-      "accountSettings": "Account settings",
       "music": "Music",
       "multiview": "Multiview",
-      "points": "pts",
       "playlist": "Playlist"
     },
     "videoCard": {
       "clips": "{n} clips",
       "watching": "{arg0} watching",
-      "liveNow": "Live now",
       "openInNewTab": "Open in new tab",
       "edit": "Edit",
       "copiedToClipboard": "Link copied to clipboard.",
@@ -82,9 +77,6 @@
       "showMore": "Show more"
     },
     "watch": {
-      "streamingFor": "Streaming for {arg0}",
-      "nextUpInMugen": "Next up",
-      "loadingVideo": "Loading video",
       "Comments": {
         "title": "Comments",
         "all": "All"
@@ -157,34 +149,7 @@
       "older": "Older"
     },
     "music": {
-      "clearPlaylist": "Clear",
-      "trendingForOrg": "Trending for {arg0}"
-    },
-    "channelMusic": {
-      "recentSongsHeader": "Recent songs",
-      "weeklyTopPlaysHeader": "Weekly top plays",
-      "trending": "Trending"
-    },
-    "songList": {
-      "songTitle": "Title",
-      "songCoveredBy": "Covered by",
-      "songDuration": "Duration",
-      "sangOnTime": "Sang on"
-    },
-    "orgMusic": {
-      "monthlyTopForOrg": "Monthly top plays for {arg0}",
-      "weeklyTopForOrg": "Weekly top plays for {arg0}"
-    },
-    "installPrompt": {
-      "title": "Install Holodex",
-      "callToAction": "Watching videos on Holodex works best from your home screen.",
-      "notNowBtn": "Not now",
-      "installBtn": "Install",
-      "iOS": {
-        "popup": "Install Holodex on iOS",
-        "afterExportIcon": "then tap \"Add to Home Screen\"",
-        "beforeExportIcon": "Tap"
-      }
+      "clearPlaylist": "Clear"
     },
     "media": {
       "remove": "Remove",
@@ -192,7 +157,6 @@
       "clickSearchableTimestamp": "Select a timestamp or search term"
     },
     "comment": {
-      "close": "Close",
       "readMore": "Read more"
     },
     "reportDialog": {
@@ -202,7 +166,6 @@
       "success": "Report sent, thank you!",
       "consider": "Consider using the filter and discarding this report instead.",
       "reasons": {
-        "0": "Video tagged incorrectly",
         "1": "Dangerously low-quality or misleading content",
         "2": "Violates derivative work guidelines or is inappropriate",
         "3": "Other",
@@ -223,15 +186,8 @@
       "specificChannelWarningTitle": "Note: do not report a channel only because you dislike or disagree with it.",
       "topicUnsetPlaceholder": "Suggest new topic (leave empty to unset)"
     },
-    "thirdpartycookie": {
-      "explanation": "Some browsers block third-party cookies, which can prevent YouTube chat login on Holodex. <br /><br /> To fix this, allow <kbd>YouTube.com</kbd> cookies in your third-party cookie blocker, or lower the cookie privacy setting for <kbd>Holodex.net</kbd>. <br /><br /> The links below provide more details.",
-      "dialogTitle": "Using YouTube chat on Holodex",
-      "alertText": "Your browser privacy settings are blocking YouTube chat login. Click here for more information.",
-      "neverShowAgain": "Never show this alert again"
-    },
     "playlist": {
       "menu": {
-        "export-playlist": "Export playlist",
         "new-playlist": "New playlist",
         "rename-playlist": "Rename playlist",
         "reset-unsaved": "Reset unsaved changes",
@@ -243,16 +199,6 @@
       "video-count": "{count} videos",
       "next-video": "Next video",
       "error-loading": "Error loading playlist, does it exist?"
-    },
-    "placeholderVideo": {
-      "discordCredit": "Event data provided by {arg0} from: {arg1}",
-      "datasourceCredit": "Event data fetched from {arg0} datasource.",
-      "botCredit": "Event data provided via {arg0} datasource, created by {arg1}.",
-      "streamPageBtn": "Stream page",
-      "eventPageBtn": "Event page",
-      "scheduledEvent": "Scheduled",
-      "editorCredit": "Event setup by Holodex editor {arg0}.",
-      "creditTitleText": "Credits:"
     },
     "calendar": {
       "liveCalendar": "Live calendar (iCal)",
@@ -381,10 +327,8 @@
     },
     "home": {
       "liveOrUpcomingHeading": "Live / Upcoming",
-      "recentVideosHeading": "Recent videos",
       "noStreams": "No live or upcoming streams at the moment",
       "recentVideoToggles": {
-        "all": "All",
         "official": "Archive",
         "subber": "Clips"
       },
@@ -394,14 +338,12 @@
         "sortBy": "Sort by",
         "viewers": "Viewers",
         "latest": "Newest",
-        "uploadedBefore": "Uploaded before",
         "pickDate": "Pick a date",
         "clipLanguages": "Clip languages",
         "displayMode": "Display mode",
         "list": "List",
         "denseList": "Dense list"
-      },
-      "apiError": "Could not load videos."
+      }
     },
     "library": {
       "savedVideosTitle": "Saved videos",
@@ -442,56 +384,27 @@
         "official": "Streams",
         "clip": "Clips"
       },
-      "unsupportedQuery": "Clip search does not support <kbd>Topic</kbd> or <kbd>Organization</kbd> filters yet. No <b>clips</b> will appear.",
       "sortByLabel": "Sort by",
       "typeDropdownLabel": "Content type",
       "searching": "Searching...",
-      "useSearchBar": "Use the search bar to find streams, clips, or channels.",
-      "sortBy": "Sort by"
+      "useSearchBar": "Use the search bar to find streams, clips, or channels."
     },
     "settings": {
-      "title": "Settings",
       "darkModeLabel": "Dark mode",
-      "darkModeMsg": "Switch between light and dark mode",
       "redirectModeLabel": "Open on YouTube",
-      "redirectModeMsg": "Clicking a video thumbnail opens it on YouTube. Clicking the title opens it on Holodex.",
       "openOnHolodexLabel": "Open on Holodex",
       "useEnglishNameLabel": "English channel name",
-      "useEnglishNameMsg": "Use localized English names for VTuber channels",
-      "hideVideoThumbnailsLabel": "Hide video thumbnails",
-      "hideVideoThumbnailsMsg": "Hide video thumbnails to speed up loading and reduce scrolling on mobile",
-      "pushNotificationLabel": "Push notifications (coming soon)",
-      "pushNotificationMsg": "Enable push notifications for favorite channels",
-      "autoplayVideoLabel": "Autoplay video",
-      "autoplayVideoMsg": "Enable automatic playback of videos",
       "scrollModeLabel": "Scroll mode",
-      "scrollModeMsg": "Use scrolling instead of pagination",
-      "resetAllSettings": "Reset all settings and data",
-      "resetAllSettingsWarning": "You will lose all data. Continue?",
-      "clipLanguageSelection": "Clip languages",
       "tlLanguageSelection": "Show live-chat TL in these languages",
       "defaultPage": "Default page",
-      "defaultPageMsg": "Open this page by default when visiting holodex.net or clicking the logo.",
-      "videoFeedSettings": "Video feed",
-      "siteNavigationSettings": "Site navigation",
       "languageSettings": "Language",
       "gridSizeLabel": "Grid size",
-      "gridSizeMsg": "Change thumbnail and video grid size on Home and Favorites",
       "gridSize": {
         "0": "Large",
         "1": "Medium",
         "2": "Small"
       },
-      "hideCollabStreamsLabel": "Hide collab streams",
-      "hideCollabStreamsMsg": "Hide collab streams from your favorites feed",
-      "hidePlaceholderStreams": "Hide placeholder streams",
-      "hidePlaceholderStreamsMsg": "Hide scheduled placeholder entries that do not yet have a playable stream page",
-      "hideMissingStreams": "Hide missing streams",
-      "hideMissingStreamsMsg": "Hide videos that are unavailable or missing required Holodex metadata",
-      "ignoredTopicsLabel": "Ignored topics",
-      "ignoredTopicsMsg": "Hide videos with these topics from the Home and Favorites pages",
       "theme": "Theme",
-      "moreSettings": "More settings",
       "systemOptions": "System options",
       "followSystemThemeLabel": "Follow system theme",
       "languageOverrideActive": "Language override is active for {language}. Click to clear it.",
@@ -499,7 +412,6 @@
         "blockedTopics": "Ignored topics",
         "blockedTopicsDescription": "Hide videos with these topics from the Home and Favorites pages",
         "searchTopics": "Search topics",
-        "clearBlockedTopics": "Clear blocked topics",
         "hideStreams": "Hide streams",
         "collab": "Collab",
         "placeholder": "Placeholder",
@@ -508,19 +420,11 @@
       "defaultTheme": "Default"
     },
     "app": {
-      "update_available": "An update is available",
-      "update_btn": "Update",
       "close_btn": "Close",
-      "check_about_page": "Visit the About page to see new changes",
-      "nowSupportsMultiOrg": "Tip: You can change the organization here!",
       "loginCallToAction": "Login to set your own favorites."
-    },
-    "about": {
-      "add_my_channel": "Channel Request"
     },
     "watch": {
       "theaterMode": "Theater mode (Alt + T)",
-      "mentionIconLabel": "MENTIONS",
       "chat": {
         "loading": "Loading chat...",
         "hideTLBtn": "Hide TLs",
@@ -528,7 +432,6 @@
         "TLSettingsTitle": "TL settings",
         "showSubtitle": "Show subtitles",
         "expandTL": "Expand TLdex",
-        "tlStart": "Start of messages",
         "StickBottomSettingLabel": "Stick to bottom",
         "StickBottomSettingsDesc": "Place the TL box below YouTube chat",
         "showVerifiedMessages": "Show verified messages",
@@ -537,15 +440,9 @@
         "showLocalTime": "Show local times",
         "tlFontSize": "Font size",
         "tlWindowSize": "TL box size (%), leave as 0% for automatic",
-        "retryBtn": "Retry",
         "status": {
-          "reconnecting": "Reconnecting...",
-          "reconnectFailed": "Could not reconnect",
-          "notLive": "Stream is not live yet, please try again when the stream is within 15 minutes of being live",
-          "connectedToChat": "Connected",
-          "disconnectedToChat": "Disconnected"
+          "notLive": "Stream is not live yet, please try again when the stream is within 15 minutes of being live"
         },
-        "archiveNeedExtension": "Archived chat requires the {arg0} extension or another third-party extension.",
         "hideSpoiler": "Hide spoilers",
         "archiveNeedExtensionAfter": " to view archived TL chat.",
         "archiveNeedExtensionBefore": "Install the browser extension",
@@ -568,7 +465,6 @@
         "headerEnd": "End",
         "headerText": "Text",
         "cancelBtn": "Cancel",
-        "okBtn": "OK",
         "notifTextErr": "Unable to parse the file. The file may be corrupted.",
         "notifTextParsing": "Parsing file...",
         "notifTextErrExt": "Unrecognized file extension.",
@@ -578,9 +474,7 @@
     },
     "favorites": {
       "promptForAction": "Create a list of favorite VTubers and see their latest clips and streams here.",
-      "manageFavorites": "Manage favorites",
-      "close": "Close",
-      "showall": "Show all"
+      "manageFavorites": "Manage favorites"
     },
     "editor": {
       "needlogin": "Log in to edit Holodex video and song metadata.",
@@ -607,34 +501,22 @@
       "apikeyMsg": "Use an API key to query the Holodex API programmatically. Each account can have one key. After you create a new key, the old key expires within 0-24 hours.",
       "apikeyNew": "Get new API key",
       "ownedYtChannel": "Owned YouTube channel",
-      "futureYtcOwnerMessage": "We plan to add more services for channel owners, such as editing metadata for their own videos.",
       "linkAcc": "Link another account",
       "apikeyResetConfirm1": "Are you sure you want to reset your API key?",
       "apikeyResetConfirm2": "The old API key will have 0-24 hours before expiring. Really reset?",
       "apikeyResetNvm": "Nothing interesting happened.",
       "with": {
         "0": "Log in with Google",
-        "1": "Log in with Discord",
-        "2": "Log in with Twitter"
+        "1": "Log in with Discord"
       },
       "twitterMsg": {
-        "0": "Due to Twitter API policy changes, Twitter login may no longer work after Feb 9.",
-        "1": "You are currently using only Twitter login. Link another login method now to avoid being locked out on another device or after clearing your browser data.",
-        "2": "If you cannot log in with Twitter and have not linked another login method, contact us through Twitter DMs or Discord for support."
-      },
-      "username": "Username",
-      "usernameBtn": {
-        "0": "Change",
-        "1": "Confirm",
-        "2": "Save"
+        "0": "Due to Twitter API policy changes, Twitter login may no longer work after Feb 9."
       },
       "loggingIn": "Logging in..."
     },
     "multiview": {
       "confirmOverwrite": "Overwrite current layout?",
       "confirmOverwriteYes": "Confirm",
-      "permalink": "Permalink",
-      "presets": "Presets",
       "addframe": "Add cell",
       "muteAll": "Mute all",
       "unmuteAll": "Unmute all",
@@ -645,13 +527,8 @@
       "muteOthersDetail": "Mute all but one stream",
       "archiveSync": "Archive sync",
       "preset": {
-        "shareOnDiscord": "Have a cool layout to share? Use the share button and let us know on our <a href=\"https://discord.gg/jctkgHBt4b\">Discord server</a>!",
-        "custom": "My layouts",
-        "toggleAutoLayout": "Use this layout for auto layout",
         "remove": "Delete",
-        "desktop": "Desktop",
         "mobile": "Mobile",
-        "autoLayout": "Auto layout",
         "noPresets": "No presets available"
       },
       "presetEditor": {
@@ -673,9 +550,7 @@
       "fullScreen": "Fullscreen",
       "mediaControls": "Media controls",
       "mediaControlsEmpty": "Playing videos appear here",
-      "editAutoLayout": "Edit auto layout",
       "changeLayout": "Change layout",
-      "done": "Done",
       "reorderLayout": "Reorder layout",
       "reorderLayoutDetail": "Drag and drop icons to the desired position",
       "sync": {
@@ -691,14 +566,8 @@
       "openNavigation": "Open navigation",
       "shareLayout": "Share layout"
     },
-    "mugen": {
-      "welcome": "Welcome to MugenClips. Everyone on this page is watching the same randomly selected English Hololive clip. Watch along and chat with Hololive fans from around the world. Refresh the page to resync with everyone."
-    },
     "playlist": {
       "playlist-is-modified": "Not saved",
-      "item-last-updated": "Last updated:",
-      "login-prompt": "Log in to save playlists and create more than one playlist",
-      "new-playlist-btn-label": "Create playlist",
       "page-heading": "Your playlists",
       "page-instruction": "Click a playlist to set it as active.",
       "change-loss-warning": "You will lose unsaved changes. Continue?"
@@ -734,7 +603,6 @@
     },
     "tlClient": {
       "menu": {
-        "title": "Menu",
         "setting": "TLDex room settings",
         "loadVideo": "Show video",
         "unloadVideo": "Hide video",
@@ -745,8 +613,6 @@
         "enterBtn": "Enter",
         "prefix": "Prefix",
         "suffix": "Suffix",
-        "fontColour": "Font color",
-        "outlineColour": "Outline color",
         "localPrefix": "Language tag in chat",
         "addProfile": "Add profile",
         "removeProfile": "Remove profile",
@@ -773,7 +639,6 @@
         "inputLabel": "Stream link"
       },
       "unloadChatTitle": "Unload all active chats?",
-      "pangram": "The quick brown fox jumps over the lazy dog",
       "cancelBtn": "Cancel",
       "okBtn": "OK",
       "shortcuts": {
@@ -792,7 +657,6 @@
         "clearAll": "Delete script",
         "exportFile": "Export file",
         "importFile": "Import file",
-        "editorMode": "Editor mode",
         "changeCustomLink": "Change custom link",
         "timeShift": "Time shift"
       },
@@ -802,22 +666,11 @@
         "headerProfile": "Profile",
         "headerText": "Text",
         "setAsStart": "Set as start",
-        "shiftCurrentTime": "Shift to current time",
         "deleteEntry": "Delete entry"
-      },
-      "loadVideoPanel": {
-        "title": "Load video",
-        "inputLabel": "Stream link"
       },
       "setStartTitle": "Set selected entry as start, all the previous entries will be deleted.",
       "importFile": {
         "overwriteBtn": "Overwrite"
-      },
-      "editorModePanel": {
-        "activateMode": "Activate editor mode",
-        "deactivateMode": "Deactivate editor mode",
-        "roleWarning": "You do not have enough privileges",
-        "filterTranslator": "Filter translator"
       },
       "timeShift": {
         "offset": "Offset",
@@ -900,47 +753,29 @@
         "help": "Guide"
       },
       "itunesLookupPlaceholder": "Look up on iTunes (optional)",
-      "moveRight2s": "Move right 2s",
-      "testEnd": "Test listen starting at 3 seconds before the end.",
       "setToCurrentTime": "Set to current time ({arg0})",
-      "moveLeft2s": "Move left 2s",
       "trackNameInput": "Track name",
       "originalArtistInput": "Original artist",
-      "testStart": "Test the start",
-      "startInput": "Start",
-      "endInput": "Duration in seconds: (end @ {arg0})",
       "inheritItunesMusic": "Set duration from iTunes: {arg0}",
       "listenOnAppleMusic": "Listen on Apple Music",
       "pickItunesResult": "Pick an iTunes result",
       "playFromHere": "Play from here",
       "timestampEditorHint": "Use relative timestamps to line music up with the video.",
       "exportSummary": "{entries, plural, one {# entry} other {# entries}}, {profiles, plural, one {# profile} other {# profiles}}"
-    },
-    "exitMode": "Exit edit mode",
-    "enterMode": "Edit video"
+    }
   },
   "about": {
-    "quicklinks": "Quick links",
-    "discordBtn": "Holodex Discord",
     "faq": {
-      "title": "FAQ",
       "ytchatHeader": "YouTube chat is not logged in",
       "ytchatContent": "Disable third-party cookie blocking, or allow cookies for this site and youtube.com so YouTube chat can stay logged in.",
       "ytchatFirefox": "Firefox instructions, other browsers may be similar.",
       "autoplayHeader": "Autoplay is not working",
       "autoplayContent": "Enable autoplay in your browser settings.",
-      "musicPlayer": "Music player does not work well on mobile devices",
-      "musicPlayerContent": "On most iOS devices, Holodex music stops when you turn off the screen or close Safari. Some Android devices have the same restriction. Send feedback on Discord if you know a better playback approach.",
       "videoLinkage": "How do I make sure videos are linked to the right VTubers?",
       "videoLinkageContent": "Holodex parses source links from the video description. If you clip a stream, link the official stream. If you clip fan-made content, such as Bilibili uploads, link the official YouTube channels for the relevant VTubers. Clips without links to known VTubers may be hidden.",
       "quitHolodex": "I am a subber and want my channel removed from Holodex",
       "quitHolodexContent": "Please send us a message on Discord. If there is an issue we can help with, include that too.",
       "favorite": {
-        "title": "What are favorites?",
-        "Contents": {
-          "0": "Favorites help you follow your favorite VTubers. Add channels by clicking the heart icon on the",
-          "1": "page. Please note that favoriting subbers is currently not supported, but you should still consider subscribing and supporting them in other ways!"
-        },
         "disappear": {
           "title": "My favorites list disappeared / I cannot favorite"
         },
@@ -960,12 +795,6 @@
             "0": "iOS Safari: Navigate to the site on your phone, click the square with arrow pointing up",
             "1": "at the bottom of Safari, and tap \"Add to Home Screen\""
           }
-        }
-      },
-      "MugenClips": {
-        "title": "What is MugenClips?",
-        "contents": {
-          "0": "MugenClips is a watch-along room where everyone sees a rotating set of clips from community translation channels."
         }
       },
       "subber": {
@@ -993,35 +822,16 @@
     "gdpr": "GDPR and my data",
     "gdprContent": "Holodex may use a Google Analytics cookie to track pageviews. After login, we associate your social media account username and ID with your favorites. This data may include your email address for Google, Discord ID, or Twitter handle.",
     "gdprDeletion": "Contact us on Discord to delete your user data.",
-    "feedback": "Feedback and bug reports",
-    "feedbackHtml": "Create an issue in the <a href=\"https://github.com/RiceCakess/Holodex/issues\">GitHub issue tracker</a>, or find the Holodex team on Discord.<br /><br />Reddit: <a href=\"https://www.reddit.com/user/Rice_Cakess/\">u/Rice_cakess</a>",
-    "credits": {
-      "title": "Credits",
-      "contents": {
-        "0": "I would like to give big thanks to the",
-        "1": "team for their work on",
-        "2": "Also to all the subbers for helping the overseas bros! Please check them out!",
-        "3": "This is a fan made website and the content found on this website is owned by Cover corp and its partners. The site follows the guidelines set forth by Cover corp in their",
-        "4": "Derivative Work License Agreement"
-      }
-    },
-    "changelog": {
-      "title": "Changelog"
-    },
-    "news": {
-      "title": "News"
-    },
     "bookmarklet": {
       "title": "Bookmarklets",
-      "description": "Drag these bookmarklets to your bookmark bar to open YouTube watch pages in Holodex:",
-      "openYoutube": "Open YouTube in Holodex"
+      "openYoutube": "Open YouTube in Holodex",
+      "drag": "Drag this button to your bookmarks bar.",
+      "use": "On a YouTube video, click the bookmark to open the video in Holodex.",
+      "showBar": "Bar hidden? Press <keys></keys>."
     },
     "links": {
-      "browserAddon": "Browser add-on",
-      "community": "Community",
       "docs": "Docs",
-      "extension": "Extension",
-      "repository": "Repository"
+      "extension": "Extension"
     },
     "privacy": {
       "content": {
@@ -1064,11 +874,7 @@
       "vtubers": "VTubers",
       "yesterday": "yesterday"
     },
-    "youtubeTerms": {
-      "before": "Use of embedded YouTube features is subject to the ",
-      "link": "YouTube Terms of Service",
-      "after": "."
-    }
+    "updated": "Updated {time}"
   },
   "channelRequest": {
     "RequestType": "Request type",

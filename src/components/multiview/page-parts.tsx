@@ -42,7 +42,7 @@ function previewSizeClass(mobile: boolean, scale: number) {
   return mobile ? "h-[192px] w-[108px]" : "h-[108px] w-[192px]";
 }
 
-export function LayoutPreview({
+function LayoutPreview({
   layout = [],
   content = {},
   mobile = false,
