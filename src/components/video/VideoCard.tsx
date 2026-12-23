@@ -518,7 +518,8 @@ function VideoCardTitle({
           hasWatched && "watched-title",
           dimmed && "grayscale opacity-30",
           !denseList &&
-            (gridSize === 2 ? "text-sm" : gridSize === 1 ? "text-[0.9375rem]" : "text-base"),
+            // YouTube's grid title size (16px); the densest grid keeps 14px.
+            (gridSize === 2 ? "text-sm" : "text-base"),
           // After the size: cn() drops a line height that precedes a font size.
           !denseList && "leading-5.5",
         )}
