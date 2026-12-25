@@ -406,7 +406,6 @@
         "2": "Kecil"
       },
       "theme": "Tema",
-      "systemOptions": "Opsi sistem",
       "followSystemThemeLabel": "Ikuti tema sistem",
       "languageOverrideActive": "Override bahasa aktif untuk {language}. Klik untuk menghapusnya.",
       "filters": {

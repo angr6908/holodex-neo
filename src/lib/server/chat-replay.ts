@@ -218,8 +218,8 @@ function messageOf(item: any, time: number): ReplayMessage | null {
       const h = r.header?.liveChatSponsorshipsHeaderRenderer ?? {};
       return { ...base, ...authorOf(h), kind: "gift", header: textOf(h.primaryText), runs: [] };
     }
-    case "liveChatSponsorshipsGiftRedemptionAnnouncementRenderer":
-      return { ...base, ...authorOf(r), kind: "giftReceived", runs: runsOf(r.message) };
+    // Left out: each gifted membership's "received a gift membership" line, after the gift's
+    // own (above), says it again for every member it went to.
     default:
       return null;
   }

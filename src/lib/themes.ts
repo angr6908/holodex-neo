@@ -143,8 +143,10 @@ function createTheme({ name, id, color }: { name: string; id: number; color: str
 
 // Source:
 // https://seesaawiki.jp/hololivetv/d/%a5%db%a5%ed%a5%e9%a5%a4%a5%d6#hololive-JP
-// JP/ID/EN/DEV_IS talent pages, including listed graduates/original members.
-// Color rule: midpoint of the two "公式サイトでのタレント背景色" values.
+// JP/ID/EN/DEV_IS talent pages, including listed graduates/original members, then those who
+// debuted after the branches merged (アソビ★まわり隊！).
+// Color rule: midpoint of the two "公式サイトでのタレント背景色" values (each RGB channel's
+// average, rounded); buildThemeCss tunes it for each mode.
 // Fallbacks:
 // - 大神ミオ uses page "イメージカラー" first two rows.
 // - 魔乃アロエ is overridden by portrait hair color from:
@@ -227,9 +229,17 @@ const MEMBERS = [
   ["輪堂千速", "Chihaya", "#32a3a3"],
   ["轟はじめ", "Hajime", "#a4a6ff"],
   ["綺々羅々ヴィヴィ", "Vivi", "#f36db4"],
+  ["熱千めら", "Mela", "#3590ff"],
+  ["宙科そぴあ", "Sopia", "#605cff"],
+  ["鈴鳴つづり", "Tsuzuri", "#9f1d1f"],
+  ["百灯キョーコ", "Kyoko", "#ff551b"],
 ] as const;
 
-const DEFAULT_THEME_ID = MEMBERS.length;
+// Browsers save the theme by id: a member's is their place in MEMBERS, and Default's is 77, the
+// list's length when it was given one. Members added since take the ids after it, so a saved id
+// keeps its theme.
+const DEFAULT_THEME_ID = 77;
+const themeId = (place: number) => (place < DEFAULT_THEME_ID ? place : place + 1);
 // The palette for anyone who hasn't picked one; the boot script in app/layout paints with it.
 export const DEFAULT_THEME_COLOR = "#38bdf8";
 const defaultTheme = createTheme({
@@ -241,7 +251,7 @@ const defaultTheme = createTheme({
 // One collator: localeCompare() with options builds a new one for every comparison.
 const byName = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 const themeSet = [
-  ...MEMBERS.map(([, name, color], id) => createTheme({ name, id, color })),
+  ...MEMBERS.map(([, name, color], place) => createTheme({ name, id: themeId(place), color })),
   defaultTheme,
 ].sort((a, b) => byName.compare(a.name, b.name));
 

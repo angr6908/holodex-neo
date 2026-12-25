@@ -52,7 +52,8 @@ Run only the check that decides the question. Never build or typecheck during a 
 - An in-page switch that mounts code or waits for data is a transition (`navigationWait`).
 - Warm a module through the same `import()` as its use, or Turbopack builds it twice.
 - Popups draw whole: data requested with their code, no count-up animations.
-- Watch pages render from held lists; the player is in the HTML; chat waits for playback.
+- Watch pages render from held lists; the player is in the HTML; chat waits for playback (a
+  replay's first windows are fetched meanwhile, its images wait).
 - A list that grows as you watch (chat replay) glides to new rows; the next rows' images are
   fetched ahead, a few at a time (YouTube's image servers refuse bursts).
 
@@ -84,6 +85,7 @@ CJK from the system font via `lang`; Traditional Chinese is `zh-Hant-TW`. No oth
 ## Working with the user
 
 - Measure before answering "is it the best?"; answer with numbers and trade-offs.
+- Find a limit by ramping until it fails, not by guessing one (chat images: 6 guessed, 192 passed).
 - No redundant or long tests. Report from measurements, not from reading code.
 - Keep docs short.
 - Record each correction here.

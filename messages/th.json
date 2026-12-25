@@ -406,7 +406,6 @@
         "2": "เล็ก"
       },
       "theme": "ธีม",
-      "systemOptions": "ตัวเลือกระบบ",
       "followSystemThemeLabel": "ใช้ธีมตามระบบ",
       "languageOverrideActive": "กำลังใช้การแทนที่ภาษาเป็น {language} คลิกเพื่อล้าง",
       "filters": {

@@ -111,6 +111,16 @@ The Channels view's code was also downloaded twice (two import sites → two chu
 
 Warm render: 5–9ms per page. New search: Holodex 463–665ms, ours 15–22ms after the first.
 
+## Chat replay images
+
+YouTube's image servers, chat photos never asked for before, all at once in Chrome: none refused
+up to 192. 48 photos load in 2141ms 6 at a time, 859ms 16 at a time, 426ms all at once; past 48
+at once each comes later. Messages still to come have theirs fetched 48 at a time.
+
+Watch page, from the video starting: the chat's first row 164–375ms → 15–32ms, its photos
+675–799ms → 452–699ms, with its first windows fetched while the player starts (video start
+1544–2224ms → 1419–2213ms). Images still wait for the video.
+
 ## Tried, no gain
 
 - Holding first paint for content: paint 312–428ms → 360–832ms.
@@ -120,6 +130,7 @@ Warm render: 5–9ms per page. New search: Holodex 463–665ms, ours 15–22ms a
 - Moving translation sections per page: 3–4KB per page, but used by every-page components.
 - Removing the card image preloader: Chrome's lazy load fetches most of them anyway.
 - `content-visibility: auto` on cards: layout 186 → 187ms (search), 205 → 200ms (channel).
+- Preconnecting to the chat's image servers: Chrome connected again anyway (133–216ms).
 
 ## Known gaps
 

@@ -31,6 +31,7 @@ import { WatchSideBar } from "@/components/watch/WatchSideBar";
 import { WatchToolbar } from "@/components/watch/WatchToolbar";
 import { api, seedApiRequests } from "@/lib/api";
 import { addWatchedVideo, defaultWatchControlsState, writeWatchControlsState } from "@/lib/browser";
+import { prefetchChatReplay } from "@/lib/chat-replay";
 import { decodeHTMLEntities, getYTLangFromState } from "@/lib/functions";
 import { portalTargetRef, useIsClient } from "@/lib/hooks";
 import type { ApiSeed } from "@/lib/page-requests";
@@ -918,6 +919,17 @@ export function Watch({
   const danmakuOn = view.hasDanmaku && app.settings.archiveDanmaku;
   const danmakuCode = useLoadedModule(loadArchiveDanmaku, danmakuOn);
   useWarmWhenSettled(loadArchiveDanmaku, view.hasDanmaku);
+  // While the player starts, the chat replay's first windows (5-15KB each) are fetched, not drawn:
+  // the chat and danmaku then show as the video starts, rather than a fetch (0.2-2s) after it.
+  // Their images still wait for the video, which they'd slow on a slow phone.
+  const replayShown = view.hasDanmaku && (view.showYtChat || danmakuOn);
+  const replayChannelId: string | undefined = video.channel?.id;
+  const replayMode = app.settings.chatReplayMode;
+  const startTime = Number(sp.get("t") || 0) || 0;
+  useEffect(() => {
+    if (playerStarted || !replayShown || !replayChannelId) return;
+    prefetchChatReplay(video.id, replayChannelId, startTime, replayMode);
+  }, [playerStarted, replayShown, video.id, replayChannelId, startTime, replayMode]);
   const setDanmaku = (archiveDanmaku: boolean) => app.patchSettings({ archiveDanmaku });
   // The player's box: the danmaku's parent.
   const danmakuFullscreen = () => {

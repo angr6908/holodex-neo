@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import {
+  type ComponentProps,
   type CSSProperties,
   Fragment,
   memo,
@@ -20,7 +21,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
 import {
   CHAT_REPLAY_SHOWN,
   type ChatReplayMode,
@@ -50,12 +50,39 @@ const GLIDE_MS = 70;
 const EAGER_ROWS = 40;
 type Loading = "lazy" | undefined;
 
+// A failed image is asked for again after a pause, this many times.
+const IMAGE_RETRIES = 2;
+const IMAGE_RETRY_MS = 3000;
+
+// An image of the chat's: empty in its place while a failed one waits to be asked for again, and
+// after the last try, rather than drawn broken.
+function ChatImage({ className, ...props }: ComponentProps<"img">) {
+  const [failures, setFailures] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!failed || failures > IMAGE_RETRIES) return;
+    const timer = setTimeout(() => setFailed(false), IMAGE_RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [failed, failures]);
+  if (failed) return <span className={className} />;
+  return (
+    <img
+      {...props}
+      className={className}
+      onError={() => {
+        setFailures((n) => n + 1);
+        setFailed(true);
+      }}
+    />
+  );
+}
+
 function Runs({ runs, loading }: { runs: ReplayRun[]; loading: Loading }) {
   return runs.map((run, i) =>
     typeof run === "string" ? (
       <Fragment key={i}>{run}</Fragment>
     ) : (
-      <img
+      <ChatImage
         key={i}
         src={run.emoji}
         alt={run.alt}
@@ -71,7 +98,7 @@ function Photo({ url, size = 24, loading }: { url?: string; size?: 24 | 40; load
   const className = size === 24 ? "size-6 shrink-0 rounded-full" : "size-10 shrink-0 rounded-full";
   if (!url) return <span className={className} />;
   return (
-    <img
+    <ChatImage
       src={url}
       srcSet={photoSrcSet(url)}
       alt=""
@@ -105,7 +132,7 @@ function Author({ message, loading }: { message: ReplayMessage; loading: Loading
       {message.verified ? " ✓" : null}
       {message.moderator ? <Wrench className="ml-0.5 inline size-3 align-baseline" /> : null}
       {message.member ? (
-        <img
+        <ChatImage
           src={message.member.badge}
           alt={message.member.label}
           title={message.member.label}
@@ -137,7 +164,7 @@ function PaidItem({ message, loading }: { message: ReplayMessage; loading: Loadi
           <div className="font-semibold">{message.amount}</div>
         </div>
         {message.sticker ? (
-          <img src={message.sticker} alt="" loading={loading} className="size-14 shrink-0" />
+          <ChatImage src={message.sticker} alt="" loading={loading} className="size-14 shrink-0" />
         ) : null}
       </div>
       {message.runs.length ? (
@@ -182,12 +209,7 @@ const ReplayItem = memo(function ReplayItem({
   if (message.kind === "membership" || message.kind === "gift")
     return <MemberItem message={message} loading={loading} />;
   return (
-    <div
-      className={cn(
-        "flex items-start gap-2 px-2 py-1",
-        message.kind === "giftReceived" && "text-muted-foreground italic",
-      )}
-    >
+    <div className="flex items-start gap-2 px-2 py-1">
       <Photo url={message.photo} loading={loading} />
       <div className="min-w-0 leading-[1.35] break-words">
         <Author message={message} loading={loading} />
@@ -409,8 +431,10 @@ export function ArchiveChat({
           ))}
         </div>
       </div>
+      {/* Under the header rather than centered: on phones the panel's height follows the page
+          below it as that loads, and a centered message moved with it. */}
       {status === "unavailable" || status === "error" ? (
-        <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col items-center gap-2 px-6 text-center text-muted-foreground">
+        <div className="absolute inset-x-0 top-16 flex flex-col items-center gap-2 px-6 text-center text-muted-foreground">
           {status === "error"
             ? t("views.watch.chat.replayError")
             : video?.topic_id === "membersonly"
@@ -423,11 +447,8 @@ export function ArchiveChat({
           ) : null}
         </div>
       ) : null}
-      {status === "loading" && !shown.length && enabled ? (
-        <div className="absolute top-1/2 left-1/2 -translate-1/2 show-after-wait">
-          <Spinner />
-        </div>
-      ) : null}
+      {/* No spinner while a window loads: one swapped for its messages flickered (on screen
+          0.1-2.2s in the sweep). The panel stays empty until they come, as at a stream's start. */}
       {!following && shown.length ? (
         <Button
           variant="secondary"

@@ -406,7 +406,6 @@
         "2": "小"
       },
       "theme": "佈景主題",
-      "systemOptions": "系統選項",
       "followSystemThemeLabel": "跟隨系統外觀",
       "languageOverrideActive": "目前強制使用 {language}，點擊可清除。",
       "filters": {

@@ -406,7 +406,6 @@
         "2": "Nhỏ"
       },
       "theme": "Giao diện",
-      "systemOptions": "Tùy chọn hệ thống",
       "followSystemThemeLabel": "Theo giao diện hệ thống",
       "languageOverrideActive": "Ghi đè ngôn ngữ đang bật cho {language}. Nhấp để xóa.",
       "filters": {

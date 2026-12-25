@@ -406,7 +406,6 @@
         "2": "Küçük"
       },
       "theme": "Tema",
-      "systemOptions": "Sistem seçenekleri",
       "followSystemThemeLabel": "Sistem temasını takip et",
       "languageOverrideActive": "{language} için dil geçersiz kılması aktif. Temizlemek için tıklayın.",
       "filters": {

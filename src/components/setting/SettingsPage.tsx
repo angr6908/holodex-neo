@@ -4,15 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useId, useMemo, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSeparator,
-  FieldSet,
-  FieldTitle,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -21,7 +13,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api } from "@/lib/api";
 import { setLocaleCookie } from "@/lib/browser";
 import { langs } from "@/lib/consts";
@@ -103,12 +94,16 @@ export function SettingsPage({ className = "" }: { className?: string }) {
   }
 
   return (
-    <div className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-5", className)}>
-      <FieldGroup>
-        <Field>
+    <div className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4", className)}>
+      {/* One row per setting, its name and its control: the controls say what they hold, so
+          there are no headings or labels above them. */}
+      <FieldGroup className="gap-3">
+        <Field orientation="horizontal">
           <FieldLabel htmlFor={`${id}-lang`}>{t("views.settings.languageSettings")}</FieldLabel>
+          {/* The button names the language; the list also credits its translators. */}
           <Select
             modal={false}
+            items={langs.map((lang) => ({ value: lang.val, label: lang.display }))}
             value={app.settings.lang}
             onValueChange={(value) => {
               app.patchSettings({ lang: value });
@@ -117,10 +112,10 @@ export function SettingsPage({ className = "" }: { className?: string }) {
               router.refresh();
             }}
           >
-            <SelectTrigger id={`${id}-lang`} className="w-full">
+            <SelectTrigger id={`${id}-lang`} className="w-44">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="w-auto min-w-(--anchor-width)">
               {langs.map((lang) => (
                 <SelectItem key={lang.val} value={lang.val}>
                   {(lang as any).credit
@@ -130,19 +125,19 @@ export function SettingsPage({ className = "" }: { className?: string }) {
               ))}
             </SelectContent>
           </Select>
-          {overrideLanguage ? (
-            <Alert onClick={clearOverrideLanguage}>
-              <AlertDescription>
-                {t("views.settings.languageOverrideActive", {
-                  language:
-                    langs.find((x) => x.val === overrideLanguage)?.display || overrideLanguage,
-                })}
-              </AlertDescription>
-            </Alert>
-          ) : null}
         </Field>
+        {overrideLanguage ? (
+          <Alert onClick={clearOverrideLanguage}>
+            <AlertDescription>
+              {t("views.settings.languageOverrideActive", {
+                language:
+                  langs.find((x) => x.val === overrideLanguage)?.display || overrideLanguage,
+              })}
+            </AlertDescription>
+          </Alert>
+        ) : null}
 
-        <Field>
+        <Field orientation="horizontal">
           <FieldLabel htmlFor={`${id}-theme`}>{t("views.settings.theme")}</FieldLabel>
           <Select
             modal={false}
@@ -151,7 +146,7 @@ export function SettingsPage({ className = "" }: { className?: string }) {
           >
             {/* The chosen theme's row, as the menu draws it: the menu lines that row up with
                 this one when it opens, so it opens on the current theme. */}
-            <SelectTrigger id={`${id}-theme`} className="w-full">
+            <SelectTrigger id={`${id}-theme`} className="w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -167,63 +162,60 @@ export function SettingsPage({ className = "" }: { className?: string }) {
           </Select>
         </Field>
 
-        <Field>
-          <FieldTitle id={`${id}-open`}>{t("views.settings.defaultPage")}</FieldTitle>
-          <ToggleGroup
-            variant="outline"
-            aria-labelledby={`${id}-open`}
-            value={[app.settings.defaultOpen]}
-            onValueChange={(value) =>
-              value[0] && app.patchSettings({ defaultOpen: value[0] as any })
-            }
+        <Field orientation="horizontal">
+          <FieldLabel htmlFor={`${id}-open`}>{t("views.settings.defaultPage")}</FieldLabel>
+          <Select
+            modal={false}
+            value={app.settings.defaultOpen}
+            onValueChange={(value) => value && app.patchSettings({ defaultOpen: value as any })}
           >
-            {defaultOpenChoices.map((opt) => (
-              <ToggleGroupItem key={opt.value} value={opt.value} className="flex-1">
-                {opt.text}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+            <SelectTrigger id={`${id}-open`} className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {defaultOpenChoices.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.text}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
 
         <FieldSeparator />
 
-        <FieldSet>
-          <FieldLegend variant="label">{t("views.settings.systemOptions")}</FieldLegend>
-          <FieldGroup data-slot="checkbox-group">
-            <SettingSwitch
-              label={t("views.settings.openOnHolodexLabel")}
-              checked={!app.settings.redirectMode}
-              onCheckedChange={(v) => app.patchSettings({ redirectMode: !v })}
-            />
-            <SettingSwitch
-              label={t("views.settings.followSystemThemeLabel")}
-              checked={app.settings.followSystemTheme}
-              onCheckedChange={(v) => app.patchSettings({ followSystemTheme: v })}
-            />
-            {/* Set by the system while following it. */}
-            <SettingSwitch
-              label={t("views.settings.darkModeLabel")}
-              checked={app.settings.darkMode}
-              disabled={app.settings.followSystemTheme}
-              onCheckedChange={(v) => app.patchSettings({ darkMode: v })}
-            />
-            <SettingSwitch
-              label={t("views.settings.scrollModeLabel")}
-              checked={app.settings.scrollMode}
-              onCheckedChange={setScrollMode}
-            />
-            <SettingSwitch
-              label={t("views.settings.useEnglishNameLabel")}
-              checked={app.settings.useEnglishName}
-              onCheckedChange={(v) => app.patchSettings({ useEnglishName: v })}
-            />
-            <SettingSwitch
-              label={t("views.settings.danmakuMergeLabel")}
-              checked={app.settings.danmakuMerge}
-              onCheckedChange={(v) => app.patchSettings({ danmakuMerge: v })}
-            />
-          </FieldGroup>
-        </FieldSet>
+        <SettingSwitch
+          label={t("views.settings.openOnHolodexLabel")}
+          checked={!app.settings.redirectMode}
+          onCheckedChange={(v) => app.patchSettings({ redirectMode: !v })}
+        />
+        <SettingSwitch
+          label={t("views.settings.followSystemThemeLabel")}
+          checked={app.settings.followSystemTheme}
+          onCheckedChange={(v) => app.patchSettings({ followSystemTheme: v })}
+        />
+        {/* Set by the system while following it. */}
+        <SettingSwitch
+          label={t("views.settings.darkModeLabel")}
+          checked={app.settings.darkMode}
+          disabled={app.settings.followSystemTheme}
+          onCheckedChange={(v) => app.patchSettings({ darkMode: v })}
+        />
+        <SettingSwitch
+          label={t("views.settings.scrollModeLabel")}
+          checked={app.settings.scrollMode}
+          onCheckedChange={setScrollMode}
+        />
+        <SettingSwitch
+          label={t("views.settings.useEnglishNameLabel")}
+          checked={app.settings.useEnglishName}
+          onCheckedChange={(v) => app.patchSettings({ useEnglishName: v })}
+        />
+        <SettingSwitch
+          label={t("views.settings.danmakuMergeLabel")}
+          checked={app.settings.danmakuMerge}
+          onCheckedChange={(v) => app.patchSettings({ danmakuMerge: v })}
+        />
       </FieldGroup>
     </div>
   );

@@ -406,7 +406,6 @@
         "2": "Kicsi"
       },
       "theme": "Téma",
-      "systemOptions": "Rendszerbeállítások",
       "followSystemThemeLabel": "Rendszertéma követése",
       "languageOverrideActive": "{language} nyelvi felülírás aktív. Kattints a törléshez.",
       "filters": {

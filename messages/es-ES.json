@@ -406,7 +406,6 @@
         "2": "Pequeño"
       },
       "theme": "Temas",
-      "systemOptions": "Opciones del sistema",
       "followSystemThemeLabel": "Seguir el tema del sistema",
       "languageOverrideActive": "La anulación de idioma está activa para {language}. Haz clic para quitarla.",
       "filters": {

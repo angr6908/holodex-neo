@@ -406,7 +406,6 @@
         "2": "Klein"
       },
       "theme": "Design",
-      "systemOptions": "Systemoptionen",
       "followSystemThemeLabel": "Systemdesign verwenden",
       "languageOverrideActive": "Sprachüberschreibung für {language} ist aktiv. Klicken, um sie zu entfernen.",
       "filters": {

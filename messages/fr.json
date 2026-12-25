@@ -406,7 +406,6 @@
         "2": "Petite"
       },
       "theme": "Thème",
-      "systemOptions": "Options système",
       "followSystemThemeLabel": "Suivre le thème du système",
       "languageOverrideActive": "La langue forcée est active pour {language}. Cliquez pour l'effacer.",
       "filters": {

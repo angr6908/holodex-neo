@@ -406,7 +406,6 @@
         "2": "小"
       },
       "theme": "テーマ",
-      "systemOptions": "システム設定",
       "followSystemThemeLabel": "システムテーマに合わせる",
       "languageOverrideActive": "{language} の言語上書きが有効です。クリックすると解除します。",
       "filters": {

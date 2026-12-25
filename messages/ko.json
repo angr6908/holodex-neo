@@ -406,7 +406,6 @@
         "2": "작게"
       },
       "theme": "테마",
-      "systemOptions": "시스템 옵션",
       "followSystemThemeLabel": "시스템 테마 따르기",
       "languageOverrideActive": "{language} 언어 오버라이드가 활성화되어 있습니다. 클릭하여 해제합니다.",
       "filters": {

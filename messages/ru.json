@@ -406,7 +406,6 @@
         "2": "Маленький"
       },
       "theme": "Тема",
-      "systemOptions": "Системные параметры",
       "followSystemThemeLabel": "Использовать системную тему",
       "languageOverrideActive": "Переопределение языка активно для {language}. Нажмите, чтобы убрать.",
       "filters": {

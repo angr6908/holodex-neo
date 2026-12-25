@@ -406,7 +406,6 @@
         "2": "Pequeno"
       },
       "theme": "Tema",
-      "systemOptions": "Opções do sistema",
       "followSystemThemeLabel": "Seguir tema do sistema",
       "languageOverrideActive": "Substituição de idioma ativa para {language}. Clique para limpar.",
       "filters": {

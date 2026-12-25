@@ -406,7 +406,6 @@
         "2": "Small peko"
       },
       "theme": "Tema",
-      "systemOptions": "System Options peko",
       "followSystemThemeLabel": "Follow System Theme peko",
       "languageOverrideActive": "Language override is active for peko {language}. Click to clear it peko.",
       "filters": {

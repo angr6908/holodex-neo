@@ -29,7 +29,7 @@ export type ReplayMessage = {
   // A member's badge (an image), and what YouTube says of it ("Member (1 year)").
   member?: { badge: string; label: string };
   runs: ReplayRun[];
-  kind?: "superchat" | "sticker" | "membership" | "gift" | "giftReceived";
+  kind?: "superchat" | "sticker" | "membership" | "gift";
   // A Super Chat's or sticker's price.
   amount?: string;
   // A sticker's image.
@@ -51,7 +51,7 @@ export type ReplayWindow = {
 // The windows' format, in their address: browsers keep a window a day and the CDN a week, so a
 // change to what the server sends (or a fix to how it reads YouTube) takes a new number, or the old
 // windows would still be served.
-const FORMAT = 2;
+const FORMAT = 3;
 
 // YouTube's two replays (see the server): top chat, its default, or every message.
 export type ChatReplayMode = "top" | "live";
@@ -104,12 +104,12 @@ export const photoSrcSet = (url: string) => `${url} 1x, ${url.replace("=s32-", "
 
 export type PreloadedImages = Map<string, HTMLImageElement>;
 
-// Images waiting to be fetched, soonest message first, and how many are being fetched. A few at a
-// time: YouTube's image servers refuse some of a burst (a hundred at once, after a seek), and those
-// then come late, with their messages.
+// Images waiting to be fetched, soonest message first, and how many are being fetched: 48 at a
+// time, so a window's hundred come in the order they're needed. YouTube's image servers took 192
+// at once without refusing one, and past 48 each came no sooner (docs/performance.md).
 const queued: HTMLImageElement[] = [];
 const sources = new WeakMap<HTMLImageElement, { src: string; srcset?: string }>();
-const MAX_FETCHING = 6;
+const MAX_FETCHING = 48;
 let fetching = 0;
 
 function fetchQueued() {
@@ -166,6 +166,19 @@ export function preloadMessageImages(
   for (const [key, img] of held) if (!next.has(key)) sources.delete(img);
   fetchQueued();
   return next;
+}
+
+// Fetches the windows the chat opens with at `time` (s), to be there when it asks: the playing
+// one and the one before, whose messages it shows first.
+export function prefetchChatReplay(
+  videoId: string,
+  channelId: string,
+  time: number,
+  mode: ChatReplayMode,
+) {
+  const index = Math.floor(time / CHAT_REPLAY_WINDOW_S);
+  for (const i of [index, index - 1])
+    if (i >= 0) loadChatReplayWindow(videoId, channelId, i, mode).catch(() => {});
 }
 
 // The index of the first message sent after `ms` (messages are in time order).
