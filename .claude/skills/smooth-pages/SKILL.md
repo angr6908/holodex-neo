@@ -53,6 +53,8 @@ Run only the check that decides the question. Never build or typecheck during a 
 - Warm a module through the same `import()` as its use, or Turbopack builds it twice.
 - Popups draw whole: data requested with their code, no count-up animations.
 - Watch pages render from held lists; the player is in the HTML; chat waits for playback.
+- A list that grows as you watch (chat replay) glides to new rows; the next rows' images are
+  fetched ahead, a few at a time (YouTube's image servers refuse bursts).
 
 **Cost**
 - One all-orgs live list on the server; viewer counts reused; lookups capped at 800ms.
@@ -61,6 +63,8 @@ Run only the check that decides the question. Never build or typecheck during a 
   carries the same strings. WebP only where smaller (640px and up).
 - Every client library is paid on every first visit: check `page-cost.ts`; load rare code on use.
   Judge a byte cut by hydration on a phone link (`frames.ts --mbps=9`); unthrottled hides it.
+- Chat replay windows are cached a week by URL: a change to what the server sends bumps `FORMAT`
+  (`lib/chat-replay.ts`). Check a window covers its 10s before tuning what draws it.
 - Stop test servers: they poll Holodex and YouTube.
 
 **Fonts:** video titles in YouTube's list (Roboto Medium, Arial, system); the interface in Geist.

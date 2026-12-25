@@ -63,3 +63,9 @@ export const TlChatIcon = brand(
   "TlChatIcon",
   "M20,2H4C2.9,2,2,2.9,2,4v18l4-4h14c1.1,0,2-0.9,2-2V4C22,2.9,21.1,2,20,2z M4,10h4v2H4V10zM14,16H4v-2h10V16z M20,16h-4v-2 h4V16z M20,12H10v-2h10V12z",
 );
+// A comment over a screen, for danmaku: chat shown on the video. Its frame is the add button's
+// (2 wide, rounded 3 outside and 1 inside) and as tall as a screen allows, to match that row.
+export const DanmakuIcon = brand(
+  "DanmakuIcon",
+  "M5 3h14a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM5 5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM7 7.5h5a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H8.5L6 15.5V8.5a1 1 0 0 1 1-1zM14.5 8h3.5v2h-3.5zM15.5 11h2.5v2h-2.5z",
+);

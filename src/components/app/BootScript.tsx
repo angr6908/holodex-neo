@@ -118,7 +118,7 @@ ${earlyPresses}
 try{Object.defineProperty(window,'$RT',{get:function(){},set:function(){}});}catch(e){}
 try{
 var h=document.documentElement;
-if(window.ARCHIVE_CHAT_OVERRIDE)h.setAttribute('data-archive-chat','');
+if(!document.fullscreenEnabled)h.setAttribute('data-no-fullscreen','');
 var parse=function(raw,fallback){try{return raw?JSON.parse(raw):fallback}catch(e){return fallback}};
 var settings=parse(localStorage.getItem('holodex-v2-settings'),{});
 if(settings.lang){document.cookie='locale='+encodeURIComponent(settings.lang)+'; Path=/; Max-Age=31536000; SameSite=Lax';}

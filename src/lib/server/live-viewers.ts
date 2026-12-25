@@ -10,8 +10,13 @@ import { processCache } from "@/lib/server/process-cache";
 // ===================== YouTube (InnerTube updated_metadata) =====================
 // Public web InnerTube key baked into youtube.com — the same endpoint the watch page polls
 // for its live "N watching now" counter. No Data API key, no quota.
-const INNERTUBE_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8";
-const YT_CLIENT = { clientName: "WEB", clientVersion: "2.20241201.00.00", hl: "en", gl: "US" };
+export const INNERTUBE_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8";
+export const YT_CLIENT = {
+  clientName: "WEB",
+  clientVersion: "2.20241201.00.00",
+  hl: "en",
+  gl: "US",
+};
 const YT_TTL_MS = 10_000;
 
 // `found` = we located YouTube's view-count renderer, i.e. we got a real answer. It lets a

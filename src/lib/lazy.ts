@@ -54,6 +54,9 @@ export const loadNavUserPanels = () => import("@/components/nav/NavUserPanels");
 export const loadUploadScript = () => import("@/components/tl/UploadScript");
 export const loadWatchQuickEditor = () => import("@/components/watch/WatchQuickEditor");
 export const loadWatchPlaylist = () => import("@/components/watch/WatchPlaylist");
+// Danmaku are off unless turned on, and draw nothing until playback brings a message, so their
+// code comes when they're on rather than with every watch page.
+export const loadArchiveDanmaku = () => import("@/components/chat/ArchiveDanmaku");
 export const loadLiveTranslationsSettingDialog = () =>
   import("@/components/chat/LiveTranslationsSettingDialog");
 

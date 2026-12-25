@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ArchiveDanmaku } from "@/components/chat/ArchiveDanmaku";
 import { ApiErrorMessage } from "@/components/common/ApiErrorMessage";
 import { TwitchPlayer } from "@/components/player/TwitchPlayer";
 import { YoutubePlayer, type YoutubePlayerHandle } from "@/components/player/YoutubePlayer";
@@ -34,12 +35,15 @@ import { decodeHTMLEntities, getYTLangFromState } from "@/lib/functions";
 import { portalTargetRef, useIsClient } from "@/lib/hooks";
 import type { ApiSeed } from "@/lib/page-requests";
 import * as icons from "@/lib/icons";
-import { Maximize, ThumbsUp } from "@/lib/icons";
+import { DanmakuIcon, Fullscreen, Maximize, ThumbsUp } from "@/lib/icons";
 import {
+  loadArchiveDanmaku,
   loadUploadScript,
   loadWatchPlaylist,
   loadWatchQuickEditor,
+  preloadOnIntent,
   useLoadedModule,
+  useWarmWhenSettled,
 } from "@/lib/lazy";
 import { useAppState } from "@/lib/store";
 import { useWatchPlaylist } from "@/lib/watch-playlist";
@@ -53,17 +57,17 @@ import { fetchYoutubeViewerCounts } from "@/lib/youtube-viewers";
 const empty = { channel: {}, id: null, title: "Loading...", description: "" };
 
 // Twitch streams reach the watch page as placeholders with a twitch.tv link (or type
-// "twitch"); they play in the Twitch embed instead of the YouTube player.
+// "twitch"); they play in the Twitch embed instead of the YouTube player. A past stream's chat is
+// replayed by the page (see ArchiveChat), on phones too; and can fly across the video (danmaku),
+// unless it is members-only, whose replay needs a member's sign-in.
 function watchChatFlags(
   video: Record<string, any>,
-  isMobile: boolean,
   { showTL, showLiveChat }: { showTL: boolean; showLiveChat: boolean },
 ) {
   const twitchChannel =
     video.type === "twitch" || video.link?.includes?.("twitch") ? twitchLoginOf(video) : "";
   const hasLiveChat =
-    video.type === "stream" &&
-    (["upcoming", "live"].includes(video.status) || (video.status === "past" && !isMobile));
+    video.type === "stream" && ["upcoming", "live", "past"].includes(video.status);
   const hasTwitchChat = !!twitchChannel && video.status === "live";
   const hasLiveTL = video.type === "stream";
   return {
@@ -71,6 +75,8 @@ function watchChatFlags(
     hasChat: hasLiveChat || hasTwitchChat,
     hasTwitchChat,
     hasLiveTL,
+    hasDanmaku:
+      hasLiveChat && video.status === "past" && video.topic_id !== "membersonly" && !twitchChannel,
     showChat: ((hasLiveChat || hasTwitchChat) && showLiveChat) || (showTL && hasLiveTL),
     showYtChat: showLiveChat && hasLiveChat,
   };
@@ -97,7 +103,7 @@ function watchView(
   controls: { showTL: boolean; showLiveChat: boolean },
 ) {
   return {
-    ...watchChatFlags(video, isMobile, controls),
+    ...watchChatFlags(video, controls),
     hasDetails,
     comments: video.comments || [],
     showHighlights: hasDetails && showsHighlights(video, isMobile, controls.showTL),
@@ -357,6 +363,10 @@ function WatchToggles({
   isTwitchChat,
   showLiveChat,
   onShowLiveChat,
+  hasDanmaku,
+  danmaku,
+  onDanmaku,
+  onDanmakuFullscreen,
 }: {
   isMobile: boolean;
   theater: boolean;
@@ -368,10 +378,18 @@ function WatchToggles({
   isTwitchChat: boolean;
   showLiveChat: boolean;
   onShowLiveChat: (value: boolean) => void;
+  hasDanmaku: boolean;
+  danmaku: boolean;
+  onDanmaku: (value: boolean) => void;
+  onDanmakuFullscreen: () => void;
 }) {
   const t = useTranslations();
   const theaterLbl = t("views.watch.theaterMode");
   const tlLbl = showTL ? t("views.watch.chat.hideTLBtn") : t("views.watch.chat.showTLBtn");
+  const danmakuLbl = danmaku
+    ? t("views.watch.chat.hideDanmaku")
+    : t("views.watch.chat.showDanmaku");
+  const fullscreenLbl = t("views.watch.chat.danmakuFullscreen");
   return (
     <>
       {!isMobile ? (
@@ -412,6 +430,45 @@ function WatchToggles({
             <icons.YtChatIcon className="size-5" />
           )}
         </Toggle>
+      ) : null}
+      {hasDanmaku ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Toggle
+                pressed={danmaku}
+                aria-label={danmakuLbl}
+                onPressedChange={onDanmaku}
+                {...preloadOnIntent(loadArchiveDanmaku)}
+              />
+            }
+          >
+            <DanmakuIcon className="size-5" />
+          </TooltipTrigger>
+          <TooltipContent>{danmakuLbl}</TooltipContent>
+        </Tooltip>
+      ) : null}
+      {/* The player's own full screen holds only its frame, so the danmaku over it would be
+          left behind: this one takes the player's box, frame and danmaku both. Hidden where the
+          browser can't (an iPhone's, see the boot script). */}
+      {hasDanmaku && danmaku ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label={fullscreenLbl}
+                data-needs-fullscreen=""
+                onClick={onDanmakuFullscreen}
+              />
+            }
+          >
+            <Fullscreen className="size-5" />
+          </TooltipTrigger>
+          <TooltipContent>{fullscreenLbl}</TooltipContent>
+        </Tooltip>
       ) : null}
     </>
   );
@@ -576,7 +633,9 @@ function WatchPlayer({
   twitchChannel,
   className,
   player,
+  danmaku,
   onCurrentTime,
+  onPlaying,
   onEnded,
   onStarted,
 }: {
@@ -584,7 +643,17 @@ function WatchPlayer({
   twitchChannel: string;
   className: string;
   player: React.RefObject<YoutubePlayerHandle | null>;
+  // Danmaku over the video, when they are on and their code has loaded.
+  danmaku: {
+    Danmaku: typeof ArchiveDanmaku;
+    currentTime: number;
+    playing: boolean;
+    enabled: boolean;
+    box: React.RefObject<HTMLDivElement | null>;
+  } | null;
   onCurrentTime: (time: number) => void;
+  // Whether the video is playing (not paused, buffering, ended or not yet started).
+  onPlaying: (playing: boolean) => void;
   onEnded: () => void;
   onStarted: () => void;
 }) {
@@ -616,11 +685,32 @@ function WatchPlayer({
               if ((await p.getPlayerState()) !== PLAYER_BUFFERING) onStarted();
             }, CHAT_AFTER_READY_MS);
           }}
-          onPlaying={onStarted}
+          onPlaying={() => {
+            onStarted();
+            onPlaying(true);
+          }}
+          onPaused={() => onPlaying(false)}
+          onBuffering={() => onPlaying(false)}
+          onCued={() => onPlaying(false)}
+          onUnstarted={() => onPlaying(false)}
           onError={onStarted}
           onCurrentTime={onCurrentTime}
-          onEnded={onEnded}
-        />
+          onEnded={() => {
+            onPlaying(false);
+            onEnded();
+          }}
+        >
+          {danmaku ? (
+            <danmaku.Danmaku
+              key={video.id}
+              ref={danmaku.box}
+              video={video}
+              currentTime={danmaku.currentTime}
+              playing={danmaku.playing}
+              enabled={danmaku.enabled}
+            />
+          ) : null}
+        </YoutubePlayer>
       ) : null}
       <div ref={portalTargetRef(`overlay-${video.id}`)} className="text-[max(1.5vw,16px)]" />
     </div>
@@ -738,6 +828,7 @@ export function Watch({
   const [showLiveChat, setShowLiveChat] = useState(true);
   const [theater, setTheater] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [videoPlaying, setVideoPlaying] = useState(false);
   // Clip language preferences shape the request but changing them shouldn't reload the video.
   const { video, setVideo, isLoading, hasDetails, hasError } = useWatchVideo(
     videoId,
@@ -748,6 +839,7 @@ export function Watch({
       setTheater(defaultWatchControlsState.theaterMode);
       writeWatchControlsState(defaultWatchControlsState);
       setCurrentTime(0);
+      setVideoPlaying(false);
     },
     initialVideo ?? waitedVideo,
     listedVideo ?? (loadingVideo ? { ...empty, id: videoId, title: "" } : undefined),
@@ -760,6 +852,7 @@ export function Watch({
   const [streamsBelow] = useState(() => !!loadingVideo);
   const detailsData = loadingVideo && !hasDetails ? loadingVideo : null;
   const player = useRef<YoutubePlayerHandle | null>(null);
+  const danmakuBox = useRef<HTMLDivElement | null>(null);
   const layout = useRef<HTMLDivElement | null>(null);
   const toolbarShell = useRef<HTMLDivElement | null>(null);
   const title = videoTitle(video);
@@ -821,6 +914,15 @@ export function Watch({
     player.current.seekTo(time);
     player.current.playVideo();
   }
+
+  const danmakuOn = view.hasDanmaku && app.settings.archiveDanmaku;
+  const danmakuCode = useLoadedModule(loadArchiveDanmaku, danmakuOn);
+  useWarmWhenSettled(loadArchiveDanmaku, view.hasDanmaku);
+  const setDanmaku = (archiveDanmaku: boolean) => app.patchSettings({ archiveDanmaku });
+  // The player's box: the danmaku's parent.
+  const danmakuFullscreen = () => {
+    void danmakuBox.current?.parentElement?.requestFullscreen?.().catch(() => {});
+  };
 
   function toggleTheater() {
     setTheater((v) => !v);
@@ -890,6 +992,10 @@ export function Watch({
               isTwitchChat={v.hasTwitchChat}
               showLiveChat={showLiveChat}
               onShowLiveChat={setShowLiveChat}
+              hasDanmaku={v.hasDanmaku}
+              danmaku={app.settings.archiveDanmaku}
+              onDanmaku={setDanmaku}
+              onDanmakuFullscreen={danmakuFullscreen}
             />
           </WatchToolbar>
         </div>
@@ -934,7 +1040,19 @@ export function Watch({
         twitchChannel={twitchChannel}
         className={playerClass}
         player={player}
+        danmaku={
+          danmakuOn && danmakuCode
+            ? {
+                Danmaku: danmakuCode.ArchiveDanmaku,
+                currentTime,
+                playing: videoPlaying,
+                enabled: playerStarted,
+                box: danmakuBox,
+              }
+            : null
+        }
         onCurrentTime={setCurrentTime}
+        onPlaying={setVideoPlaying}
         onEnded={playNextInPlaylist}
         onStarted={onPlayerStarted}
       />

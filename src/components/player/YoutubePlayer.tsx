@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  type ReactNode,
   useEffect,
   useEffectEvent,
   useId,
@@ -44,6 +45,8 @@ type YoutubePlayerProps = {
   manualUpdate?: boolean;
   className?: string;
   playerVars?: Record<string, any>;
+  // Drawn over the video, inside the player's box (the danmaku).
+  children?: ReactNode;
   onReady?: (player: YoutubePlayerHandle) => void;
   onError?: (error: unknown) => void;
   onCurrentTime?: (value: number) => void;
@@ -104,6 +107,7 @@ export const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>
       manualUpdate = false,
       className = "",
       playerVars = NO_PLAYER_VARS,
+      children,
       onReady,
       onError,
       onCurrentTime,
@@ -305,6 +309,7 @@ export const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
+        {children}
       </div>
     );
   },

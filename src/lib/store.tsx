@@ -87,6 +87,12 @@ type Settings = {
   liveTlShowSubtitle: boolean;
   liveTlHideSpoiler: boolean;
   liveTlBlocked: string[];
+  // A past stream's chat flying across its video (see ArchiveDanmaku).
+  archiveDanmaku: boolean;
+  // Danmaku repeating a message sent just before fly with it, as one with their count.
+  danmakuMerge: boolean;
+  // Which of YouTube's chat replays a past stream's chat shows: top chat or every message.
+  chatReplayMode: "top" | "live";
   blockedChannels: any[];
 };
 
@@ -194,6 +200,9 @@ function normalizeSettings(input: Partial<Settings> = {}): Settings {
     liveTlShowSubtitle: input.liveTlShowSubtitle ?? true,
     liveTlHideSpoiler: input.liveTlHideSpoiler ?? false,
     liveTlBlocked: input.liveTlBlocked || [],
+    archiveDanmaku: input.archiveDanmaku ?? false,
+    danmakuMerge: input.danmakuMerge ?? true,
+    chatReplayMode: input.chatReplayMode === "live" ? "live" : "top",
     blockedChannels: Array.isArray(input.blockedChannels) ? input.blockedChannels : [],
   };
 }

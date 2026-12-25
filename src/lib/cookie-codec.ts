@@ -45,6 +45,12 @@ export type AppBootState = {
     hidePlaceholder?: boolean;
     hideMissing?: boolean;
     hideCollabStreams?: boolean;
+    // Whether the watch page's toolbar shows danmaku on, and its player draws them.
+    archiveDanmaku?: boolean;
+    // Settings' switch for merging repeated danmaku, so it renders as set.
+    danmakuMerge?: boolean;
+    // Which chat replay the watch page's chat panel names and shows (see ArchiveChat).
+    chatReplayMode?: "top" | "live";
   };
 };
 
@@ -66,6 +72,9 @@ export const BOOT_SETTING_KEYS = [
   "hidePlaceholder",
   "hideMissing",
   "hideCollabStreams",
+  "archiveDanmaku",
+  "danmakuMerge",
+  "chatReplayMode",
 ] as const satisfies readonly (keyof NonNullable<AppBootState["settings"]>)[];
 
 // Whether settings hide some videos by channel, topic or group (see makeVideoFilter).

@@ -50,6 +50,8 @@
   /* Brand and status colors that stay the same in light and dark mode. */
   --color-live: var(--color-red-800);
   --color-twitch: #9146ff;
+  /* A YouTube channel member's name in chat, as YouTube colors it. */
+  --color-member: #2ba640;
 }
 
 :root {
@@ -163,6 +165,81 @@
   }
 }
 
+/* Danmaku: a past stream's chat flying across its video, made by script (see ArchiveDanmaku).
+   White with a dark edge whatever the theme, as text over a video must be; a Super Chat in the
+   color YouTube gives it. */
+@layer components {
+  .danmaku-item {
+    position: absolute;
+    left: 0;
+    white-space: nowrap;
+    line-height: 1.3;
+    font-weight: 600;
+    color: white;
+    opacity: 0.9;
+    text-shadow:
+      0 0 2px black,
+      0 0 2px black,
+      1px 1px 2px black;
+    will-change: transform;
+  }
+  .danmaku-item img {
+    display: inline-block;
+    width: 1.25em;
+    height: 1.25em;
+    margin: 0 0.05em;
+    vertical-align: -0.25em;
+  }
+  .danmaku-paid {
+    padding: 0 0.45em;
+    border-radius: 999px;
+    background: var(--danmaku-paid);
+    color: var(--danmaku-paid-text);
+    text-shadow: none;
+    opacity: 1;
+  }
+  .danmaku-owner {
+    padding: 0 0.3em;
+    outline: 2px solid;
+    border-radius: 0.3em;
+  }
+  /* How many sent it: repeats fly once, merged (see ArchiveDanmaku). */
+  .danmaku-count {
+    margin-left: 0.3em;
+    font-size: 0.8em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* A scroll box whose bar shows only while the pointer is over it (the chat replay, always taller
+   than its box, would otherwise show one all the time, with a mouse or macOS set to always show
+   them). The thin gutter stays, so nothing moves when it shows. Chrome and Firefox read the first
+   two properties; Safari the -webkit- ones. */
+@utility scrollbar-on-hover {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover {
+    scrollbar-color: color-mix(in oklch, var(--color-muted-foreground) 50%, transparent) transparent;
+  }
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: transparent;
+  }
+  &:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--color-muted-foreground) 50%, transparent);
+  }
+}
+
+/* A list that keeps its place itself as rows come and go (the chat replay, see ArchiveChat): the
+   browser's adjustments would come on top of its own. */
+@utility overflow-anchor-none {
+  overflow-anchor: none;
+}
+
 /* A grid with as many columns as --cols-xs … --cols-xl give for the window width's breakpoint
    (see getBreakpoint in lib/utils). Media queries pick the count, so a grid the server renders,
    without knowing the width, already has the columns it will have in the browser. */
@@ -180,6 +257,12 @@
   @media (width >= 1904px) {
     grid-template-columns: repeat(var(--cols-xl), minmax(0, 1fr));
   }
+}
+
+/* What needs the Fullscreen API, where the browser has none (an iPhone's): the boot script marks
+   <html> before the first paint. Unlayered, so it overrides the element's own display. */
+html[data-no-fullscreen] [data-needs-fullscreen] {
+  display: none;
 }
 
 /* The multiview toolbar's buttons below 600px wide, where they have a row of their own (see
@@ -252,14 +335,6 @@
     font-weight: 400;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-  }
-
-  /* A past stream's chat replay needs the Holodex+ extension, which only the browser knows of: the
-     boot script marks it on <html>, so the first paint shows the replay or the notice in its place,
-     as the page goes on to (see WatchLiveChat). */
-  html:not([data-archive-chat]) .archive-chat-only,
-  html[data-archive-chat] .archive-chat-missing {
-    display: none;
   }
 }
 

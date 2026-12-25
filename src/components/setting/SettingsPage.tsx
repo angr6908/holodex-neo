@@ -230,6 +230,9 @@ export function SettingsPage({ className = "" }: { className?: string }) {
             {checkChip(t("views.settings.useEnglishNameLabel"), app.settings.useEnglishName, (v) =>
               app.patchSettings({ useEnglishName: v }),
             )}
+            {checkChip(t("views.settings.danmakuMergeLabel"), app.settings.danmakuMerge, (v) =>
+              app.patchSettings({ danmakuMerge: v }),
+            )}
           </div>
         </div>
       </div>
