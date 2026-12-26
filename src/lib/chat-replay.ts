@@ -40,6 +40,15 @@ export type ReplayMessage = {
   colors?: { header: string; headerText: string; body: string; bodyText: string };
 };
 
+// What the danmaku draw of a message (a past stream's, or a live one's as the server sends it).
+export type DanmakuMessage = Pick<
+  ReplayMessage,
+  "id" | "time" | "runs" | "owner" | "kind" | "amount"
+> & {
+  // The pill's color (YouTube's header color): the text on it is always white.
+  colors?: Pick<NonNullable<ReplayMessage["colors"]>, "header">;
+};
+
 export type ReplayWindow = {
   messages: ReplayMessage[];
   // Whether the chat goes on past this window.
@@ -139,7 +148,9 @@ function fetchQueued() {
 // what's held is about one window's, however long the chat.
 export function preloadMessageImages(
   held: PreloadedImages,
-  messages: ReplayMessage[],
+  messages: Array<
+    Pick<ReplayMessage, "runs"> & Partial<Pick<ReplayMessage, "photo" | "member" | "sticker">>
+  >,
   // Photos, badges and stickers too (the chat panel's); else the emoji only (all the danmaku draw).
   everything: boolean,
 ): PreloadedImages {
@@ -182,7 +193,7 @@ export function prefetchChatReplay(
 }
 
 // The index of the first message sent after `ms` (messages are in time order).
-export function messagesUntil(messages: ReplayMessage[], ms: number) {
+export function messagesUntil(messages: Array<{ time: number }>, ms: number) {
   let lo = 0;
   let hi = messages.length;
   while (lo < hi) {

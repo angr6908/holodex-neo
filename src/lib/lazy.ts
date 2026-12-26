@@ -54,9 +54,11 @@ export const loadNavUserPanels = () => import("@/components/nav/NavUserPanels");
 export const loadUploadScript = () => import("@/components/tl/UploadScript");
 export const loadWatchQuickEditor = () => import("@/components/watch/WatchQuickEditor");
 export const loadWatchPlaylist = () => import("@/components/watch/WatchPlaylist");
-// Danmaku are off unless turned on, and draw nothing until playback brings a message, so their
-// code comes when they're on rather than with every watch page.
+// Danmaku draw nothing until playback brings a message, so their code comes as the player starts,
+// not with every watch page: only where they can fly (not Twitch or members-only) and are on (as
+// they are unless turned off). A past stream's or a live one's.
 export const loadArchiveDanmaku = () => import("@/components/chat/ArchiveDanmaku");
+export const loadLiveDanmaku = () => import("@/components/chat/LiveDanmaku");
 export const loadLiveTranslationsSettingDialog = () =>
   import("@/components/chat/LiveTranslationsSettingDialog");
 

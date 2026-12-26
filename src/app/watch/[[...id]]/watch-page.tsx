@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ArchiveDanmaku } from "@/components/chat/ArchiveDanmaku";
+import type { DanmakuProps } from "@/components/chat/danmaku";
 import { ApiErrorMessage } from "@/components/common/ApiErrorMessage";
 import { TwitchPlayer } from "@/components/player/TwitchPlayer";
 import { YoutubePlayer, type YoutubePlayerHandle } from "@/components/player/YoutubePlayer";
@@ -39,6 +39,7 @@ import * as icons from "@/lib/icons";
 import { DanmakuIcon, Fullscreen, Maximize, ThumbsUp } from "@/lib/icons";
 import {
   loadArchiveDanmaku,
+  loadLiveDanmaku,
   loadUploadScript,
   loadWatchPlaylist,
   loadWatchQuickEditor,
@@ -46,6 +47,7 @@ import {
   useLoadedModule,
   useWarmWhenSettled,
 } from "@/lib/lazy";
+import { prefetchLiveChat } from "@/lib/live-chat";
 import { useAppState } from "@/lib/store";
 import { useWatchPlaylist } from "@/lib/watch-playlist";
 import { navigationWait } from "@/lib/navigation-wait";
@@ -59,8 +61,8 @@ const empty = { channel: {}, id: null, title: "Loading...", description: "" };
 
 // Twitch streams reach the watch page as placeholders with a twitch.tv link (or type
 // "twitch"); they play in the Twitch embed instead of the YouTube player. A past stream's chat is
-// replayed by the page (see ArchiveChat), on phones too; and can fly across the video (danmaku),
-// unless it is members-only, whose replay needs a member's sign-in.
+// replayed by the page (see ArchiveChat), on phones too. A past or live stream's chat can fly
+// across the video (danmaku), unless it is members-only, whose chat needs a member's sign-in.
 function watchChatFlags(
   video: Record<string, any>,
   { showTL, showLiveChat }: { showTL: boolean; showLiveChat: boolean },
@@ -77,7 +79,10 @@ function watchChatFlags(
     hasTwitchChat,
     hasLiveTL,
     hasDanmaku:
-      hasLiveChat && video.status === "past" && video.topic_id !== "membersonly" && !twitchChannel,
+      hasLiveChat &&
+      (video.status === "past" || video.status === "live") &&
+      video.topic_id !== "membersonly" &&
+      !twitchChannel,
     showChat: ((hasLiveChat || hasTwitchChat) && showLiveChat) || (showTL && hasLiveTL),
     showYtChat: showLiveChat && hasLiveChat,
   };
@@ -365,6 +370,7 @@ function WatchToggles({
   showLiveChat,
   onShowLiveChat,
   hasDanmaku,
+  loadDanmaku,
   danmaku,
   onDanmaku,
   onDanmakuFullscreen,
@@ -380,6 +386,8 @@ function WatchToggles({
   showLiveChat: boolean;
   onShowLiveChat: (value: boolean) => void;
   hasDanmaku: boolean;
+  // The danmaku's code, a past stream's or a live one's.
+  loadDanmaku: () => Promise<unknown>;
   danmaku: boolean;
   onDanmaku: (value: boolean) => void;
   onDanmakuFullscreen: () => void;
@@ -440,7 +448,7 @@ function WatchToggles({
                 pressed={danmaku}
                 aria-label={danmakuLbl}
                 onPressedChange={onDanmaku}
-                {...preloadOnIntent(loadArchiveDanmaku)}
+                {...preloadOnIntent(loadDanmaku)}
               />
             }
           >
@@ -646,7 +654,7 @@ function WatchPlayer({
   player: React.RefObject<YoutubePlayerHandle | null>;
   // Danmaku over the video, when they are on and their code has loaded.
   danmaku: {
-    Danmaku: typeof ArchiveDanmaku;
+    Danmaku: React.ComponentType<DanmakuProps>;
     currentTime: number;
     playing: boolean;
     enabled: boolean;
@@ -916,21 +924,34 @@ export function Watch({
     player.current.playVideo();
   }
 
-  const danmakuOn = view.hasDanmaku && app.settings.archiveDanmaku;
-  const danmakuCode = useLoadedModule(loadArchiveDanmaku, danmakuOn);
-  useWarmWhenSettled(loadArchiveDanmaku, view.hasDanmaku);
+  const danmakuOn = view.hasDanmaku && app.settings.danmaku;
+  // A live stream's danmaku follow its chat as it comes (LiveDanmaku); a past one's, its replay.
+  const liveDanmaku = video.status === "live";
+  const liveDanmakuOn = danmakuOn && liveDanmaku;
+  const archiveDanmakuCode = useLoadedModule(loadArchiveDanmaku, danmakuOn && !liveDanmaku);
+  const liveDanmakuCode = useLoadedModule(loadLiveDanmaku, liveDanmakuOn);
+  const DanmakuShown = liveDanmaku
+    ? liveDanmakuCode?.LiveDanmaku
+    : archiveDanmakuCode?.ArchiveDanmaku;
+  const loadDanmaku = liveDanmaku ? loadLiveDanmaku : loadArchiveDanmaku;
+  useWarmWhenSettled(loadDanmaku, view.hasDanmaku);
   // While the player starts, the chat replay's first windows (5-15KB each) are fetched, not drawn:
   // the chat and danmaku then show as the video starts, rather than a fetch (0.2-2s) after it.
   // Their images still wait for the video, which they'd slow on a slow phone.
-  const replayShown = view.hasDanmaku && (view.showYtChat || danmakuOn);
-  const replayChannelId: string | undefined = video.channel?.id;
-  const replayMode = app.settings.chatReplayMode;
+  const replayShown = view.hasDanmaku && !liveDanmaku && (view.showYtChat || danmakuOn);
+  const chatChannelId: string | undefined = video.channel?.id;
+  const chatMode = app.settings.chatReplayMode;
   const startTime = Number(sp.get("t") || 0) || 0;
   useEffect(() => {
-    if (playerStarted || !replayShown || !replayChannelId) return;
-    prefetchChatReplay(video.id, replayChannelId, startTime, replayMode);
-  }, [playerStarted, replayShown, video.id, replayChannelId, startTime, replayMode]);
-  const setDanmaku = (archiveDanmaku: boolean) => app.patchSettings({ archiveDanmaku });
+    if (playerStarted || !replayShown || !chatChannelId) return;
+    prefetchChatReplay(video.id, chatChannelId, startTime, chatMode);
+  }, [playerStarted, replayShown, video.id, chatChannelId, startTime, chatMode]);
+  // A live stream's first tick, likewise, when its danmaku are on.
+  useEffect(() => {
+    if (playerStarted || !liveDanmakuOn || !chatChannelId) return;
+    prefetchLiveChat(video.id, chatChannelId, chatMode);
+  }, [playerStarted, liveDanmakuOn, video.id, chatChannelId, chatMode]);
+  const setDanmaku = (danmaku: boolean) => app.patchSettings({ danmaku });
   // The player's box: the danmaku's parent.
   const danmakuFullscreen = () => {
     void danmakuBox.current?.parentElement?.requestFullscreen?.().catch(() => {});
@@ -1005,7 +1026,8 @@ export function Watch({
               showLiveChat={showLiveChat}
               onShowLiveChat={setShowLiveChat}
               hasDanmaku={v.hasDanmaku}
-              danmaku={app.settings.archiveDanmaku}
+              loadDanmaku={loadDanmaku}
+              danmaku={app.settings.danmaku}
               onDanmaku={setDanmaku}
               onDanmakuFullscreen={danmakuFullscreen}
             />
@@ -1053,9 +1075,9 @@ export function Watch({
         className={playerClass}
         player={player}
         danmaku={
-          danmakuOn && danmakuCode
+          danmakuOn && DanmakuShown
             ? {
-                Danmaku: danmakuCode.ArchiveDanmaku,
+                Danmaku: DanmakuShown,
                 currentTime,
                 playing: videoPlaying,
                 enabled: playerStarted,

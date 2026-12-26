@@ -18,11 +18,11 @@ const WINDOW_MS = CHAT_REPLAY_WINDOW_S * 1000;
 const MAX_REQUESTS = 8;
 // YouTube's two replays: "Top chat replay", its default, leaves out some messages (likely spam);
 // "Live chat replay" has every one. The same requests either way, up to 2.6x the messages.
-const CHAT_TYPE: Record<ChatReplayMode, number> = { top: 4, live: 1 };
+export const CHAT_TYPE: Record<ChatReplayMode, number> = { top: 4, live: 1 };
 
 // ===================== Continuations (protobuf, base64) =====================
 // Where to read from: the video, its channel and a time. Built here rather than read from the
-// watch page (400KB) for each video.
+// watch page (400KB) for each video. A live chat's are built the same way (server/live-chat.ts).
 
 function varint(n: bigint): number[] {
   const out: number[] = [];
@@ -34,12 +34,12 @@ function varint(n: bigint): number[] {
   return out;
 }
 const tag = (field: number, type: number) => varint((BigInt(field) << 3n) | BigInt(type));
-const num = (field: number, n: number | bigint) => [...tag(field, 0), ...varint(BigInt(n))];
-const bytes = (field: number, body: number[] | string) => {
+export const num = (field: number, n: number | bigint) => [...tag(field, 0), ...varint(BigInt(n))];
+export const bytes = (field: number, body: number[] | string) => {
   const b = typeof body === "string" ? [...Buffer.from(body)] : body;
   return [...tag(field, 2), ...varint(BigInt(b.length)), ...b];
 };
-const base64 = (b: number[]) => Buffer.from(b).toString("base64");
+export const base64 = (b: number[]) => Buffer.from(b).toString("base64");
 
 // The token is read as URL-safe base64: one with a "+" or "/" (which the time's bytes can make) is
 // refused. The video's and channel's part never has either (its ids' characters can't make them).
@@ -166,7 +166,7 @@ function authorOf(r: any) {
   return out;
 }
 
-function messageOf(item: any, time: number): ReplayMessage | null {
+export function messageOf(item: any, time: number): ReplayMessage | null {
   const [kind, r] = (Object.entries(item ?? {})[0] ?? []) as [string, any];
   if (!r?.id) return null;
   const base = { id: r.id as string, time };

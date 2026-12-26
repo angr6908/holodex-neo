@@ -185,7 +185,9 @@ export const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>
           iframe?.contentWindow?.postMessage({ event: "likeVideo" }, "*");
         },
         updateListeners: () => {
-          playerRef.current?.getCurrentTime?.().then?.((value: number) => onCurrentTime?.(value));
+          playerRef.current?.getCurrentTime?.().then?.((value: number) => {
+            if (Number.isFinite(value)) onCurrentTime?.(value);
+          });
           playerRef.current?.getPlaybackRate?.().then?.((value: number) => onPlaybackRate?.(value));
           playerRef.current?.isMuted?.().then?.((value: boolean) => onMute?.(value));
           playerRef.current?.getVolume?.().then?.((value: number) => onVolume?.(value));
@@ -291,7 +293,11 @@ export const YoutubePlayer = forwardRef<YoutubePlayerHandle, YoutubePlayerProps>
       if (manualUpdate || !onCurrentTime) return;
       const timer = setInterval(async () => {
         try {
-          onCurrentTime(await playerRef.current?.getCurrentTime?.());
+          // YouTube's API answers undefined until the player has sent it a time: passed on, it
+          // stopped a past stream's danmaku for good (their clock became NaN) and asked for chat
+          // at t=NaN.
+          const time = await playerRef.current?.getCurrentTime?.();
+          if (Number.isFinite(time)) onCurrentTime(time);
         } catch {}
       }, refreshRate);
       return () => clearInterval(timer);

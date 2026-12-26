@@ -121,6 +121,19 @@ Watch page, from the video starting: the chat's first row 164–375ms → 15–3
 675–799ms → 452–699ms, with its first windows fetched while the player starts (video start
 1544–2224ms → 1419–2213ms). Images still wait for the video.
 
+## Danmaku
+
+Server, one busy stream, five browsers asking for each 2s tick at once: one YouTube poll per tick
+(150–260ms); answers 0.6–3.5KB, 0.5–1.8KB gzipped, against YouTube's 20–50KB. Messages come a
+median 2.9s after they were sent (p90 3.7s, p95 4.3s), so they fly 4s after: 93% on time, the
+rest as they come (3.5s: 81%).
+
+Watch page, 4x CPU, main thread over danmaku off, old engine and new served side by side: live
+11.6–11.7ms per message flown → 2.2–4.0ms (one conveyor, not an animation per message); a past
+stream's +2220ms → +1550ms in 45s (77–80 flown). There the chat panel's glide draws ~35 frames/s
+and the conveyor's upkeep is ~0.3ms of each. Video start to first live danmaku 36–42ms (the first
+tick is fetched while the player starts). Heap 9.3MB on, 9.7MB off.
+
 ## Tried, no gain
 
 - Holding first paint for content: paint 312–428ms → 360–832ms.
@@ -131,6 +144,7 @@ Watch page, from the video starting: the chat's first row 164–375ms → 15–3
 - Removing the card image preloader: Chrome's lazy load fetches most of them anyway.
 - `content-visibility: auto` on cards: layout 186 → 187ms (search), 205 → 200ms (channel).
 - Preconnecting to the chat's image servers: Chrome connected again anyway (133–216ms).
+- Placing danmaku 200ms apart, not 100ms: 1053–1089 → 1078–1168ms per 30s.
 
 ## Known gaps
 

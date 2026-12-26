@@ -66,7 +66,16 @@ Run only the check that decides the question. Never build or typecheck during a 
   Judge a byte cut by hydration on a phone link (`frames.ts --mbps=9`); unthrottled hides it.
 - Chat replay windows are cached a week by URL: a change to what the server sends bumps `FORMAT`
   (`lib/chat-replay.ts`). Check a window covers its 10s before tuning what draws it.
+- Live danmaku ask for 2s ticks by URL, shared by the CDN: one YouTube poll per tick per server,
+  however many watch; nothing asked while paused or hidden. Its own `FORMAT` (`lib/live-chat.ts`).
+- Danmaku ride one animated conveyor (`chat/danmaku.ts`): an animation per message restyled every
+  one flying each frame. Widths are read after layout, and messages placed in a frame.
+- The player passes on only real times: YouTube's API answers undefined at first, and a NaN
+  stopped a past stream's danmaku for good.
 - Stop test servers: they poll Holodex and YouTube.
+- A sweep's 502s from `/api/chat-replay` can be YouTube refusing this machine (a 403 pauses the
+  replay 5 minutes): log the server's YouTube requests before blaming the app. Its startup wave
+  of viewer lookups (~150 at once) drew 33 refusals in one run, none in the next.
 
 **Fonts:** video titles in YouTube's list (Roboto Medium, Arial, system); the interface in Geist.
 CJK from the system font via `lang`; Traditional Chinese is `zh-Hant-TW`. No other web fonts.
