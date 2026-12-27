@@ -11,9 +11,9 @@ import {
 import { LiveChatFeed } from "@/lib/live-chat";
 import { useAppState } from "@/lib/store";
 
-// A live stream's chat flying across its player (danmaku): each message a moment after it was
-// sent (LIVE_DELAY_MS), as the chat beside the video shows it. Nothing is asked for while the
-// video is paused or the page hidden; what's kept is the few seconds of chat still to fly.
+// A live stream's chat flying across its player (danmaku): each message as it comes, about when
+// the chat beside the video shows it (lib/live-chat.ts). Nothing is asked for while the video is
+// paused or the page hidden; what's kept is the few seconds of chat still to fly.
 export function LiveDanmaku({ video, playing, enabled = true, ref }: DanmakuProps) {
   const { settings } = useAppState();
   const box = useRef<HTMLDivElement | null>(null);

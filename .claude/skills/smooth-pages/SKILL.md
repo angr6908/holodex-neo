@@ -74,6 +74,8 @@ Run only the check that decides the question. Never build or typecheck during a 
 - The player passes on only real times: YouTube's API answers undefined at first, and a NaN
   stopped a past stream's danmaku for good.
 - Stop test servers: they poll Holodex and YouTube.
+- Judge live danmaku per message against YouTube's chat, rows free and not: a delay held till 95%
+  had come looked fine on medians and was 0.4-0.5s behind with every row free.
 - Live tests in a script's Chrome: `--disable-blink-features=AutomationControlled` and a UA without
   `HeadlessChrome`, or YouTube stops the stream after ~40s and its chat asks to update the browser.
 - A sweep's 502s from `/api/chat-replay` can be YouTube refusing this machine (a 403 pauses the

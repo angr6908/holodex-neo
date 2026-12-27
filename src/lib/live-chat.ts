@@ -6,25 +6,14 @@
 import type { ChatReplayMode, DanmakuMessage } from "@/lib/chat-replay";
 
 // How often the browser asks, and so how often the server asks YouTube for each stream with
-// danmaku on, however many watch it: every second, as YouTube's own chat frame does in a busy
-// chat. A message waits for the next tick, so the tick sets how far the danmaku trail that chat
-// (docs/performance.md): every 2s, a median 1.2-1.5s behind it; every second, 0-1s.
+// danmaku on, however many watch it: every second, about as often as YouTube's own chat frame
+// (68 times a minute in an 11k-viewer chat, each time its push channel says there's more). A
+// message waits up to a tick to be fetched.
 export const LIVE_CHAT_TICK_MS = 1000;
-// How long after it was sent a message flies, at most. YouTube gives it out 1.5-2s after it was
-// sent, the next tick's poll brings it, and the answer takes a few hundred ms more: messages come a
-// median 2.2-2.3s after they were sent, YouTube's chat beside the video shows them at 2.5-3s.
-export const LIVE_DELAY_MS = 4000;
-// Within that, a page that has seen MIN_LAGS messages come flies each when ON_TIME of the last
-// LAGS had come: as soon after the chat beside the video as each viewer's connection allows. Later
-// ones fly as they come, those of one tick together (at 3s, 3-11% came late, in 9-20 of 145).
-const ON_TIME = 0.95;
-const LAGS = 200;
-const MIN_LAGS = 50;
-// The delay comes down at most this much an answer: the chat plays 10% faster for a while, where
-// at once the messages already given and the next ones would fly together.
-const GLIDE_MS = 100;
-// One that comes more than this after its time is left out, as a past stream's wait for a lane.
-const LATE_MS = 2000;
+// One that comes more than this after it was sent (held up: a slow poll, a stall) is left out:
+// flown, it would crowd those on time. Messages come a median 2.2-2.3s after they were sent,
+// without a stall 1% after 3.6s.
+export const LIVE_LATE_MS = 5000;
 // A chat that ended or has none is asked about again after this (as long as the server keeps it).
 const END_RETRY_MS = 30_000;
 
@@ -119,13 +108,10 @@ export class LiveChatFeed {
   // The chat said it ended or has none: asked again only after END_RETRY_MS, in case it wasn't so.
   private ended = false;
   private asked = -1;
-  // The tick whose answer was last taken: the next one's new messages came as soon as they could.
+  // The tick whose answer was last taken, so one after a gap is known.
   private taken = -1;
   // Messages given (id, when sent by the server's clock): each comes in two answers.
   private seen = new Map<string, number>();
-  // How long (ms) the last messages took to come, and how long after it was sent each flies.
-  private lags: number[] = [];
-  private delay = LIVE_DELAY_MS;
   private onVisibility = () => this.poke();
 
   constructor(
@@ -203,37 +189,31 @@ export class LiveChatFeed {
     this.timer = window.setTimeout(() => this.ask(), wait);
   }
 
+  // An answer's new messages fly as it comes, as far apart as they were sent (squeezed into a tick,
+  // so they're done by the next answer): as the chat beside the video shows them, which spreads
+  // each batch too (docs/performance.md). Held to fly when 95% had come, they were 0.4-0.5s behind.
   private take(data: LiveChatTick | null, tick: number) {
     if (!data || this.done || data.end) return;
-    // After a gap (the first answer, a pause, a failure) messages waited for the page, not the poll.
-    const timed = this.taken === tick - 1;
+    // The first answer, or the first after a pause or a failure, holds seconds of messages the chat
+    // beside the video showed already: only its newest tick's worth flies, not all at once.
+    const following = this.taken === tick - 1;
     this.taken = tick;
     const now = performance.now();
-    const offset = serverOffset();
+    const serverNow = now + serverOffset();
     const fresh: DanmakuMessage[] = [];
-    const lags: number[] = [];
     for (const m of data.messages) {
       if (this.seen.has(m.id)) continue;
       const sent = data.at + m.time;
       this.seen.set(m.id, sent);
-      if (timed) lags.push(now + offset - sent);
-      const due = sent - offset + this.delay;
-      if (due < now - LATE_MS) continue;
-      fresh.push({ ...m, time: Math.max(due, now) });
+      if (serverNow - sent <= LIVE_LATE_MS) fresh.push(m);
     }
-    if (lags.length) this.noteLags(lags);
     if (this.seen.size > 600)
       for (const [id, sent] of this.seen) if (sent < data.at - 30_000) this.seen.delete(id);
-    if (fresh.length || data.deleted?.length) this.give(fresh, data.deleted ?? []);
-  }
-
-  // Sets the delay for the answers to come, so one answer's messages keep their spacing.
-  private noteLags(lags: number[]) {
-    this.lags.push(...lags);
-    if (this.lags.length > LAGS) this.lags.splice(0, this.lags.length - LAGS);
-    if (this.lags.length < MIN_LAGS) return;
-    const sorted = [...this.lags].sort((a, b) => a - b);
-    const target = Math.min(LIVE_DELAY_MS, sorted[Math.floor(sorted.length * ON_TIME)]);
-    this.delay = Math.max(target, this.delay - GLIDE_MS);
+    const newest = fresh.at(-1)?.time ?? 0;
+    const batch = following ? fresh : fresh.filter((m) => m.time >= newest - LIVE_CHAT_TICK_MS);
+    const first = batch[0]?.time ?? 0;
+    const squeeze = newest - first > LIVE_CHAT_TICK_MS ? LIVE_CHAT_TICK_MS / (newest - first) : 1;
+    const flying = batch.map((m) => ({ ...m, time: now + (m.time - first) * squeeze }));
+    if (flying.length || data.deleted?.length) this.give(flying, data.deleted ?? []);
   }
 }

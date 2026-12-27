@@ -127,19 +127,23 @@ Server, one busy stream, five browsers asking for each tick at once: one YouTube
 (150–260ms), answers a tenth of YouTube's 20–50KB. The page's clock was set by when the server
 asked YouTube, not when it answered: every danmaku flew ~150ms late.
 
-A 34k-viewer chat, ~500 messages in 150s, builds alternated. Each page flies messages when 95% of
-its last 200 had come (at most 4s, coming down 100ms a second); 4–6% fly as they come.
+YouTube's chat beside the video keeps a push channel open (signaler-pa.youtube.com) that only says
+there's more, then fetches it as the server does: 68 times a minute in an 11k-viewer chat. It
+shows a batch over a median 717ms (sent over 814ms). Against it, per message (matched by id),
+builds alternated on a 34k-viewer chat (Subaru) and an 11k one (Vivi):
 
-| Tick | Answers | KB | Come | Chat beside the video | Danmaku | Danmaku after the chat |
-|---|---|---|---|---|---|---|
-| 2s (fixed 4s) | 72–76 | — | 2.8s | 2.7s | 4.16s | 1.46–1.71s |
-| 2s | 72–76 | 210–252 | 2.8s | 2.5–2.8s | 3.88–4.00s | 1.20–1.46s |
-| 1s | 143–145 | 129–219 | 2.2–2.3s | 2.5–3.0s | 3.08–3.47s | −0.04–1.02s |
+| Rule | Danmaku after the chat, median | p90 | Danmaku first |
+|---|---|---|---|
+| Fixed 4s, 2s ticks | 1.46–1.71s | — | — |
+| Held till 95% had come, 1s ticks | 0.19s, 0.77s (Vivi); 0.44s rows free (Subaru) | 1.0–1.5s | 22–41% |
+| On arrival, as far apart as sent | −0.26 to −0.54s (Subaru replayed: −0.02s) | 0.31–0.33s | 73–76% |
 
-Medians, from when each was sent. 1s ticks: twice the requests and polls, the same bytes (each
-answer covers 2s, not 4.5s); the page's handling 1.2ms an answer at 4x CPU (2s: 1.4ms), +30ms a
-minute; whole-page main thread too noisy to tell (±1.5s a minute between visits). What's left is
-waiting for a lane in a busy chat, a median 0.1–0.5s.
+The last: each answer's new messages fly as it comes, squeezed into 1s if sent further apart; one
+after a gap (the first, a pause, a stall) flies only its newest second, else the start had 9 in
+its first second against 2/s. Starts as bunched as sent (most in 250ms 4–5, both); 5 of 336 wait
+for a lane (95%: 28–81 of 152–420). 1s ticks: twice the requests and polls, the same bytes (each
+answer covers 2s, not 4.5s); the page's handling 1.2ms an answer at 4x CPU with the 95% rule,
+whose sort (0.1ms) is gone.
 
 Watch page, 4x CPU, main thread over danmaku off, old engine and new served side by side: live
 11.6–11.7ms per message flown → 2.2–4.0ms (one conveyor, not an animation per message); a past

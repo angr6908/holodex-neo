@@ -1,5 +1,5 @@
 import type { ChatReplayMode, DanmakuMessage } from "@/lib/chat-replay";
-import { LIVE_CHAT_TICK_MS, LIVE_DELAY_MS, type LiveChatTick } from "@/lib/live-chat";
+import { LIVE_CHAT_TICK_MS, LIVE_LATE_MS, type LiveChatTick } from "@/lib/live-chat";
 import { base64, bytes, CHAT_TYPE, messageOf, num } from "@/lib/server/chat-replay";
 import { INNERTUBE_KEY, YT_CLIENT } from "@/lib/server/live-viewers";
 import { processCache } from "@/lib/server/process-cache";
@@ -17,7 +17,7 @@ const MIN_POLL_MS = LIVE_CHAT_TICK_MS / 2;
 // A chat nobody asked for in this long is started afresh rather than followed on.
 const STALE_MS = 15_000;
 // A chat started afresh starts this far back, so its first answer has what's about to fly.
-const BACKFILL_MS = LIVE_DELAY_MS + LIVE_CHAT_TICK_MS;
+const BACKFILL_MS = LIVE_LATE_MS + LIVE_CHAT_TICK_MS;
 // An ended chat, or a video with none, is asked about again after this.
 const END_KEPT_MS = 30_000;
 
