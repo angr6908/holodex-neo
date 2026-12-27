@@ -6,22 +6,30 @@
 import type { ChatReplayMode, DanmakuMessage } from "@/lib/chat-replay";
 
 // How often the browser asks, and so how often the server asks YouTube for each stream with
-// danmaku on, however many watch it. YouTube's own chat frame asks about every second in a busy
-// chat.
-export const LIVE_CHAT_TICK_MS = 2000;
-// How long after it was sent a message flies. YouTube gives it out 1.5-2s after it was sent, the
-// next tick's poll brings it, and the answer takes a few hundred ms more: messages come a median
-// 2.9s after they were sent, 93% within 4s (docs/performance.md). One later than this flies as it
-// comes: a shorter delay sends more of each tick at once (3.5s: 19%), a longer one leaves the
-// danmaku further behind the chat beside the video.
+// danmaku on, however many watch it: every second, as YouTube's own chat frame does in a busy
+// chat. A message waits for the next tick, so the tick sets how far the danmaku trail that chat
+// (docs/performance.md): every 2s, a median 1.2-1.5s behind it; every second, 0-1s.
+export const LIVE_CHAT_TICK_MS = 1000;
+// How long after it was sent a message flies, at most. YouTube gives it out 1.5-2s after it was
+// sent, the next tick's poll brings it, and the answer takes a few hundred ms more: messages come a
+// median 2.2-2.3s after they were sent, YouTube's chat beside the video shows them at 2.5-3s.
 export const LIVE_DELAY_MS = 4000;
+// Within that, a page that has seen MIN_LAGS messages come flies each when ON_TIME of the last
+// LAGS had come: as soon after the chat beside the video as each viewer's connection allows. Later
+// ones fly as they come, those of one tick together (at 3s, 3-11% came late, in 9-20 of 145).
+const ON_TIME = 0.95;
+const LAGS = 200;
+const MIN_LAGS = 50;
+// The delay comes down at most this much an answer: the chat plays 10% faster for a while, where
+// at once the messages already given and the next ones would fly together.
+const GLIDE_MS = 100;
 // One that comes more than this after its time is left out, as a past stream's wait for a lane.
 const LATE_MS = 2000;
 // A chat that ended or has none is asked about again after this (as long as the server keeps it).
 const END_RETRY_MS = 30_000;
 
 export type LiveChatTick = {
-  // When the server read YouTube (ms since 1970, by the server's clock).
+  // When YouTube answered the server's poll (ms since 1970, by the server's clock).
   at: number;
   // In time order. A message's `time` is when it was sent, in ms before `at`. Those of the last
   // two polls: an answer missed, or one from another server, loses none (the repeats are dropped
@@ -33,8 +41,9 @@ export type LiveChatTick = {
   end?: "ended" | "unavailable";
 };
 
-// The answers' format, in their address, as the replay windows' (lib/chat-replay.ts).
-const FORMAT = 2;
+// The answers' format, in their address, as the replay windows' (lib/chat-replay.ts); the route
+// answers only this one. 3: ticks of 1s, not 2s.
+export const LIVE_CHAT_FORMAT = 3;
 
 function liveChatUrl(
   videoId: string,
@@ -47,7 +56,7 @@ function liveChatUrl(
     c: channelId,
     t: String(tick),
     m: mode,
-    f: String(FORMAT),
+    f: String(LIVE_CHAT_FORMAT),
   });
   return `/api/live-chat?${q}`;
 }
@@ -110,8 +119,13 @@ export class LiveChatFeed {
   // The chat said it ended or has none: asked again only after END_RETRY_MS, in case it wasn't so.
   private ended = false;
   private asked = -1;
+  // The tick whose answer was last taken: the next one's new messages came as soon as they could.
+  private taken = -1;
   // Messages given (id, when sent by the server's clock): each comes in two answers.
   private seen = new Map<string, number>();
+  // How long (ms) the last messages took to come, and how long after it was sent each flies.
+  private lags: number[] = [];
+  private delay = LIVE_DELAY_MS;
   private onVisibility = () => this.poke();
 
   constructor(
@@ -154,14 +168,14 @@ export class LiveChatFeed {
     try {
       // The one the watch page asked for while the player started, if this tick is past it.
       const early = first ? ticks.get(tickKey(this.videoId, this.mode, tick - 1)) : undefined;
-      if (early) this.take(await early.catch(() => null));
+      if (early) this.take(await early.catch(() => null), tick - 1);
       if (this.done) return;
       const data = await loadTick(this.videoId, this.channelId, tick, this.mode);
       this.failures = 0;
       // Nothing to ask for soon: the page sees the stream end with the video's status, and the
       // server keeps that answer as long.
       this.ended = !!data.end;
-      this.take(data);
+      this.take(data, tick);
     } catch (e) {
       if (e instanceof ClockError) {
         clockOff = true;
@@ -189,21 +203,37 @@ export class LiveChatFeed {
     this.timer = window.setTimeout(() => this.ask(), wait);
   }
 
-  private take(data: LiveChatTick | null) {
+  private take(data: LiveChatTick | null, tick: number) {
     if (!data || this.done || data.end) return;
+    // After a gap (the first answer, a pause, a failure) messages waited for the page, not the poll.
+    const timed = this.taken === tick - 1;
+    this.taken = tick;
     const now = performance.now();
     const offset = serverOffset();
     const fresh: DanmakuMessage[] = [];
+    const lags: number[] = [];
     for (const m of data.messages) {
       if (this.seen.has(m.id)) continue;
       const sent = data.at + m.time;
       this.seen.set(m.id, sent);
-      const due = sent - offset + LIVE_DELAY_MS;
+      if (timed) lags.push(now + offset - sent);
+      const due = sent - offset + this.delay;
       if (due < now - LATE_MS) continue;
       fresh.push({ ...m, time: Math.max(due, now) });
     }
+    if (lags.length) this.noteLags(lags);
     if (this.seen.size > 600)
       for (const [id, sent] of this.seen) if (sent < data.at - 30_000) this.seen.delete(id);
     if (fresh.length || data.deleted?.length) this.give(fresh, data.deleted ?? []);
+  }
+
+  // Sets the delay for the answers to come, so one answer's messages keep their spacing.
+  private noteLags(lags: number[]) {
+    this.lags.push(...lags);
+    if (this.lags.length > LAGS) this.lags.splice(0, this.lags.length - LAGS);
+    if (this.lags.length < MIN_LAGS) return;
+    const sorted = [...this.lags].sort((a, b) => a - b);
+    const target = Math.min(LIVE_DELAY_MS, sorted[Math.floor(sorted.length * ON_TIME)]);
+    this.delay = Math.max(target, this.delay - GLIDE_MS);
   }
 }

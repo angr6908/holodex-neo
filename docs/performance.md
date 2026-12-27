@@ -123,10 +123,23 @@ Watch page, from the video starting: the chat's first row 164–375ms → 15–3
 
 ## Danmaku
 
-Server, one busy stream, five browsers asking for each 2s tick at once: one YouTube poll per tick
-(150–260ms); answers 0.6–3.5KB, 0.5–1.8KB gzipped, against YouTube's 20–50KB. Messages come a
-median 2.9s after they were sent (p90 3.7s, p95 4.3s), so they fly 4s after: 93% on time, the
-rest as they come (3.5s: 81%).
+Server, one busy stream, five browsers asking for each tick at once: one YouTube poll per tick
+(150–260ms), answers a tenth of YouTube's 20–50KB. The page's clock was set by when the server
+asked YouTube, not when it answered: every danmaku flew ~150ms late.
+
+A 34k-viewer chat, ~500 messages in 150s, builds alternated. Each page flies messages when 95% of
+its last 200 had come (at most 4s, coming down 100ms a second); 4–6% fly as they come.
+
+| Tick | Answers | KB | Come | Chat beside the video | Danmaku | Danmaku after the chat |
+|---|---|---|---|---|---|---|
+| 2s (fixed 4s) | 72–76 | — | 2.8s | 2.7s | 4.16s | 1.46–1.71s |
+| 2s | 72–76 | 210–252 | 2.8s | 2.5–2.8s | 3.88–4.00s | 1.20–1.46s |
+| 1s | 143–145 | 129–219 | 2.2–2.3s | 2.5–3.0s | 3.08–3.47s | −0.04–1.02s |
+
+Medians, from when each was sent. 1s ticks: twice the requests and polls, the same bytes (each
+answer covers 2s, not 4.5s); the page's handling 1.2ms an answer at 4x CPU (2s: 1.4ms), +30ms a
+minute; whole-page main thread too noisy to tell (±1.5s a minute between visits). What's left is
+waiting for a lane in a busy chat, a median 0.1–0.5s.
 
 Watch page, 4x CPU, main thread over danmaku off, old engine and new served side by side: live
 11.6–11.7ms per message flown → 2.2–4.0ms (one conveyor, not an animation per message); a past

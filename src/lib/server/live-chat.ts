@@ -8,9 +8,9 @@ import { processCache } from "@/lib/server/process-cache";
 // at a time for those watching with danmaku on, and sent on with only what the danmaku draw: a
 // busy chat's poll is 20-50KB from YouTube, the messages in it a tenth of that.
 
-// What an answer carries: the messages of the polls this far back (two ticks and some), so a
-// browser that missed one, or was answered by another server's polls, loses none.
-const OVERLAP_MS = 2 * LIVE_CHAT_TICK_MS + 500;
+// What an answer carries: the messages of the polls this far back (its tick's and the one
+// before), so a browser that missed one, or was answered by another server's polls, loses none.
+const OVERLAP_MS = 2 * LIVE_CHAT_TICK_MS;
 // A tick asked for this soon after the last poll (one a little early, from a clock ahead) is
 // answered with it.
 const MIN_POLL_MS = LIVE_CHAT_TICK_MS / 2;
@@ -132,11 +132,14 @@ async function poll(
   mode: ChatReplayMode,
   prev: Chain | undefined,
 ): Promise<Chain> {
-  const now = Date.now();
-  const followed = prev?.continuation && now - prev.polledAt < STALE_MS ? prev : undefined;
+  const asked = Date.now();
+  const followed = prev?.continuation && asked - prev.polledAt < STALE_MS ? prev : undefined;
   const data = await requestLiveChat(
-    followed?.continuation ?? liveContinuation(videoId, channelId, now - BACKFILL_MS, mode),
+    followed?.continuation ?? liveContinuation(videoId, channelId, asked - BACKFILL_MS, mode),
   );
+  // As of YouTube's answer: the page sets its clock by it (lib/live-chat.ts), and as of the request
+  // every danmaku flew as much late as YouTube took to answer (~150ms).
+  const now = Date.now();
   const chat = data?.continuationContents?.liveChatContinuation;
   // None to read: chat turned off, not live, members only; or, followed on, a continuation that
   // lapsed, so the next tick starts afresh (and if there's still none, it's none).

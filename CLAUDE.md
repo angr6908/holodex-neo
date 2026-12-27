@@ -17,7 +17,7 @@ deployed on Vercel. Data from the Holodex API; live viewer counts from YouTube a
   is in the HTML (`lib/server/in-hand.tsx`); pending data streams into reserved space.
 - Server caches (`processCache`): `live-list.ts` (one all-orgs list), `api-seed.ts` (Holodex
   responses, 2.5s wait), `video-search.ts`, `live-viewers.ts`. `instrumentation.ts` warms them.
-  Chat: `chat-replay.ts` (10s windows), `live-chat.ts` (each live chat followed per 2s tick).
+  Chat: `chat-replay.ts` (10s windows), `live-chat.ts` (each live chat followed per 1s tick).
 - Holodex: `lib/server/holodex.ts`. No ETag. Its `live_viewers`/`ccv` are never read.
 - Settings live in localStorage; what the first frame needs is mirrored in the boot cookie
   (`lib/store.tsx` → `lib/server/boot-state.ts`). The boot script sets the rest before paint.
