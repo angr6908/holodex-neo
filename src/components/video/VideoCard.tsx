@@ -73,10 +73,12 @@ const CARD_CONTROL =
   "select-none outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px";
 // The channel's name and avatar step forward together on hover: each on its own or, side by side,
 // both on either's (both open the channel). The name goes halfway to the text color, so it gains
-// contrast in light and dark mode alike (brightening grey text fades it into a light background);
-// the photo brightens 15%, as 5% can't be seen.
+// contrast in light and dark mode alike (brightening grey text fades it into a light background).
+// The photo gets richer, not brighter: brightening bleached it and, in light mode, faded it into
+// the card. Stronger saturation turns skin and red hair neon; stronger contrast makes hair heavy.
 const CHANNEL_NAME_HOVER = "hover:text-foreground/80 group-hover/channel:text-foreground/80";
-const CHANNEL_AVATAR_HOVER = "hover:brightness-115 group-hover/channel:brightness-115";
+const CHANNEL_AVATAR_HOVER =
+  "hover:contrast-115 hover:saturate-130 group-hover/channel:contrast-115 group-hover/channel:saturate-130";
 const CARD_BADGE_BASE =
   "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium [&>svg]:pointer-events-none [&>svg]:size-3!";
 const CARD_BADGE = `${CARD_BADGE_BASE} bg-secondary text-secondary-foreground`;
