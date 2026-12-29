@@ -71,9 +71,12 @@ function externalHref(link = "") {
 // states (variants, invalid, disabled) that cards don't use.
 const CARD_CONTROL =
   "select-none outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px";
-// The channel's name and avatar brighten alike, 5%, on hover: each on its own or, side by side,
-// both on either's (both open the channel).
-const CHANNEL_HOVER_BRIGHTEN = "hover:brightness-105 group-hover/channel:brightness-105";
+// The channel's name and avatar step forward together on hover: each on its own or, side by side,
+// both on either's (both open the channel). The name goes halfway to the text color, so it gains
+// contrast in light and dark mode alike (brightening grey text fades it into a light background);
+// the photo brightens 15%, as 5% can't be seen.
+const CHANNEL_NAME_HOVER = "hover:text-foreground/80 group-hover/channel:text-foreground/80";
+const CHANNEL_AVATAR_HOVER = "hover:brightness-115 group-hover/channel:brightness-115";
 const CARD_BADGE_BASE =
   "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium [&>svg]:pointer-events-none [&>svg]:size-3!";
 const CARD_BADGE = `${CARD_BADGE_BASE} bg-secondary text-secondary-foreground`;
@@ -468,7 +471,7 @@ function ChannelAvatarButton({
   return (
     <button
       type="button"
-      className={`inline-flex shrink-0 rounded-full ${CHANNEL_HOVER_BRIGHTEN} ${CARD_CONTROL}`}
+      className={`inline-flex shrink-0 rounded-full ${CHANNEL_AVATAR_HOVER} ${CARD_CONTROL}`}
       data-card-avatar
       data-card-channel
       title={channelName}
@@ -610,7 +613,7 @@ function ChannelMetaRow({
           type="button"
           className={cn(
             "-ml-0.5 block min-w-0 flex-1 truncate rounded-lg pl-0.5 text-left text-sm font-normal leading-tight text-muted-foreground",
-            CHANNEL_HOVER_BRIGHTEN,
+            CHANNEL_NAME_HOVER,
             CARD_CONTROL,
             denseList && "max-w-[180px]",
           )}
